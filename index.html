@@ -4546,7 +4546,7 @@ function _cssWkPrev(y,m,w){if(w>1)return [+y,m,w-1];var py=m===1?+y-1:+y,pm=m===
 // 주간 합계(전주 대비 비교용)
 function _wkSum(wk){
   var rows=wk.rows,rr=wk.retRows||[],pairs=_cssWkPairs(wk);
-  var incl=rows.filter(function(r){return pairs[r.brand+'|'+r.plat]||pairs[r.brand+'|'];}).length;
+  var incl=rows.length; // 취소율 분자는 취소 건 전부
   var ord=wk.orders.filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0;}).reduce(function(s,o){return s+o.n;},0);
   var sum=function(l){return l.reduce(function(s,r){return s+r.amt;},0);};
   return {c:rows.length,ca:sum(rows),r:rr.length,ra:sum(rr),cr:ord?incl/ord:null,rr:ord?rr.length/ord:null,rpr:_wkRe(rows).rate};
@@ -4731,7 +4731,7 @@ function _cssWkRate(wk,key,pv){
   var m={};
   wk.orders.forEach(function(o){if(_CSS_RATE_EXCL.indexOf(o.plat)>=0)return;var k=o[key==='brand'?'brand':'plat'];(m[k]=m[k]||{n:k,o:0,c:0,a:0}).o+=o.n;});
   var pairs=_cssWkPairs(wk);
-  wk.rows.forEach(function(r){if(!(pairs[r.brand+'|'+r.plat]||pairs[r.brand+'|']))return;var k=r[key];if(m[k]){m[k].c++;m[k].a+=r.amt;}});
+  wk.rows.forEach(function(r){var k=r[key];if(m[k]){m[k].c++;m[k].a+=r.amt;}});
   var list=Object.keys(m).map(function(k){return m[k]}).filter(function(x){return x.o>0||x.c>0}).sort(function(p,q){return q.o-p.o});
   var mx=Math.max.apply(null,list.map(function(x){return x.o?x.c/x.o:0}))||1;
   return list.map(function(x){var r=x.o?x.c/x.o:0;
@@ -4988,7 +4988,7 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
 }
 function _cssWeekHTML(wk,label,pd){
   var pv=pd&&pd.cancel?pd.cancel:null,rows=wk.rows,tot=rows.length,sum=rows.reduce(function(s,r){return s+r.amt},0);
-  var pairs=_cssWkPairs(wk),skipped=rows.filter(function(r){return !(pairs[r.brand+'|'+r.plat]||pairs[r.brand+'|'])}).length;
+  var skipped=0; // 취소율 분자는 취소 건 전부(주문 표에 없는 플랫폼 건도 포함)
   var incl=rows.length-skipped,ordTot=wk.orders.filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0}).reduce(function(s,o){return s+o.n},0);
   var noOrd=!ordTot,cur=ordTot?incl/ordTot:0,prev=pv&&pv.orders?pv.total/pv.orders:null,rel=(prev&&!noOrd)?(cur-prev)/prev*100:null;
   var prevRet=pd&&pd.ret&&pv&&pv.orders?pd.ret.ret/pv.orders:'';
@@ -5810,10 +5810,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS 가 넓은 표 
         if(re.ca)out+='<div class="sub">취소 금액 '+N(re.ca)+'원 → 재결제 '+N(re.na)+'원</div>';
       }else{
         out='취소 <b>'+rows.length+'건</b>';
-        // 취소율: 주간은 주간 화면처럼 주문 표에 있는 브랜드·플랫폼 건만, 월간은 전체 취소 ÷ 전체 주문. 제품 조건이면 분모가 없어 생략
+        // 취소율: 전체 취소 ÷ 전체 주문(주간·월간 같음). 제품 조건이면 분모가 없어 생략
         if(!pr&&d.orders.length){
           var ot2=d.orders.filter(function(o){return !br||o.brand===br||(o.mates||[]).indexOf(br)>=0;}).reduce(function(s,o){return s+o.n;},0),num=rows.length;
-          if(d.weekly){var pairs=_cssWkPairs({orders:d.orders});num=rows.filter(function(r){return pairs[r.brand+'|'+r.plat]||pairs[r.brand+'|'];}).length;}
+          
           if(ot2)out+=' · 취소율 <b>'+pct(num,ot2)+'</b>';
         }
         if(rows.length&&(wantRsn||!wantRate)){var g=_CSS_RG.map(function(x,i){return [x[0].replace(' (사유 미기재)',''),rows.filter(function(r){return _cssRsnG(r.reason)===i;}).length];}).filter(function(x){return x[1];}).sort(function(a,b){return b[1]-a[1];});
