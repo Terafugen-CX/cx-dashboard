@@ -4960,7 +4960,7 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
     +'<div class="op-k"><div class="l">상품 금액</div><div class="v">'+N(man(aAll))+'<small>만 원</small></div><div class="s">취소 '+N(man(cA))+'만 원 · 반품 '+N(man(rA))+'만 원<br>주문당 '+(tot?(aAll/tot/10000).toFixed(1):'0')+'만 원'+pwAmt+'</div></div>'
     +'<div class="op-k"><div class="l">취소율 / 반품율</div><div class="v">'+rateMain+'</div><div class="s">'+rateSub+pwRate+'</div></div>'
     +'<div class="op-k hot"><div class="l">가장 많은 상품</div><div class="v">'+(hot?hot.c:0)+'<small>건</small></div><div class="s">'+(hot?e(hot.k)+' · 전체의 '+Math.round(hot.c/tot*100)+'%':'')+(hotRs?'<br>주요 사유 '+e(hotRs.k)+' '+hotRs.c+'건':'')+'</div></div>'
-    +'<div class="op-k"><div class="l">재구매율</div><div class="v">'+(rp.rate==null?'—':(rp.rate*100).toFixed(1)+'<small>%</small>')+'</div><div class="s">'+(rp.rate==null?'':'취소 '+rp.tot+'건 중 '+rp.n+'건'+(rp.n?'<br>금액 '+(rp.keep*100).toFixed(1)+'% ('+N(man(rp.na))+'만 원)':'')+(pw&&pw.rpr!=null?'<br>전주 '+(pw.rpr*100).toFixed(1)+'% · '+_ppDl(rp.rate,pw.rpr,''):''))+'</div></div>'
+    +'<div class="op-k"><div class="l">재구매율</div><div class="v">'+(rp.rate==null?'—':(rp.rate*100).toFixed(1)+'<small>%</small>')+'</div><div class="s">'+(rp.rate==null?'':'취소 '+rp.tot+'건 중 '+rp.n+'건'+(rp.n?' · '+N(rp.na)+'원':'')+(rp.n?'<br>금액 '+(rp.keep*100).toFixed(1)+'% ('+N(man(rp.na))+'만 원)':'')+(pw&&pw.rpr!=null?'<br>전주 '+(pw.rpr*100).toFixed(1)+'% · '+_ppDl(rp.rate,pw.rpr,''):''))+'</div></div>'
     +'</div>';
   var gm=0,gf=0;rows.forEach(function(r){if(r.gender==='남성')gm++;else if(r.gender==='여성')gf++;});
   var ages=topOf(rows.filter(function(r){return r.age&&r.age!=='확인 불가';}),function(r){return r.age;});
@@ -5027,7 +5027,7 @@ function _cssWeekHTML(wk,label,pd){
     +'<div class="wk5-c"><div class="wk5-k">'
     +kpi('취소율',noOrd?'-':(cur*100).toFixed(1)+'%',(noOrd?'주문 수량 입력 전':prev==null?'':_cssDl(cur,prev)+' <span style="margin-left:4px">전월 '+(prev*100).toFixed(1)+'%</span>')+rateLine(noOrd?null:cur,'cr')+ordLine,1)
     +kpi('<span id="wk-c-l">취소</span>','<span id="wk-c-n">'+_cssN(tot)+'</span>'+unit('건'),'<span id="wk-c-s">취소금액 '+_cssN(sum)+'원 · 건당 '+_cssN(tot?Math.round(sum/tot):0)+'원</span>'+pwLine(tot,sum,'c','ca',noOrd?null:cur,'cr'))
-    +kpi('재구매율',rp.rate==null?'-':(rp.rate*100).toFixed(1)+'%',rp.rate==null?'':'취소 '+rp.tot+'건 중 재구매 '+rp.n+'건'+(rp.n?'<br>금액 '+_cssN(Math.round(rp.ca/10000))+'만 → '+_cssN(Math.round(rp.na/10000))+'만 원 ('+(rp.keep*100).toFixed(1)+'%)':'')+rateLine(rp.rate,'rpr'))
+    +kpi('재구매율',rp.rate==null?'-':(rp.rate*100).toFixed(1)+'%',rp.rate==null?'':'취소 '+rp.tot+'건 중 재구매 '+rp.n+'건'+(rp.n?' · '+_cssN(rp.na)+'원':'')+(rp.n?'<br>금액 '+_cssN(Math.round(rp.ca/10000))+'만 → '+_cssN(Math.round(rp.na/10000))+'만 원 ('+(rp.keep*100).toFixed(1)+'%)':'')+rateLine(rp.rate,'rpr'))
     +'</div><div class="wk5-t">'+_wkTrend(_wkDays(cdays,wk.iso?[axisStart,wk.iso[1]]:null),'#2b7de0','c',rows,window._wkD.pc,1)+'<div class="wk5-p" id="wk-c-plat">'+_wkPlatPanel(rows,'')+'</div></div><div class="wk6" id="wk-c-list">'+_wkList(rows,'','취소 내역')+'</div></div>'
     +'<div class="wk5-c"><div class="wk5-k">'
     +kpi('반품율',ordTot?(retCur*100).toFixed(1)+'%':'-',(ordTot?_cssDl(retCur,prevRet===''?null:prevRet)+(prevRet===''?'':' <span style="margin-left:4px">전월 '+(prevRet*100).toFixed(1)+'%</span>'):'주문 수량 입력 전')+rateLine(ordTot?retCur:null,'rr'),1)
