@@ -4944,7 +4944,7 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
   var rateSub=noOrd?'주문 수량이 입력되면 취소율·반품율이 표시됩니다':'전월 '+(prev==null?'-':(prev*100).toFixed(1)+'%')+' / '+(prevRet===''?'-':(prevRet*100).toFixed(1)+'%');
   // 전주 대비(전주 시트가 있을 때만 한 줄 추가)
   var pw=wk.pw,pwl=function(d){return d?'<br>전주 대비 '+d:'';};
-  var pwTot=pw?pwl(_wkDl(tot,pw.c+pw.r,'')):'',pwAmt=pw?pwl(_wkDl(aAll,pw.ca+pw.ra,'')):'';
+  var pwTot=pw?pwl((!noOrd&&pw.cr!=null&&pw.rr!=null)?_ppDl(cur+retCur,pw.cr+pw.rr,'')+' ('+(pw.c+pw.r)+'→'+tot+'건)':_wkDl(tot,pw.c+pw.r,'')):'',pwAmt=pw?pwl(_wkDl(aAll,pw.ca+pw.ra,'')):'';
   var rp=_wkRe(rows);
   var pwRate=(pw&&!noOrd&&pw.cr!=null)?'<br>전주 '+(pw.cr*100).toFixed(1)+'% / '+(pw.rr*100).toFixed(1)+'% · 취소율 '+_ppDl(cur,pw.cr,''):'';
   var kpis='<div class="op-kpis">'
@@ -5001,7 +5001,7 @@ function _cssWeekHTML(wk,label,pd){
   rr.forEach(function(r){retAmt+=r.amt;if(r.cd){rday[r.cd]=(rday[r.cd]||0)+1;raday[r.cd]=(raday[r.cd]||0)+r.amt;}});
   var rp=_wkRe(rows),retCur=ordTot?rr.length/ordTot:0,retSubTxt='반품금액 '+_cssN(retAmt)+'원';
   // 전주 대비(건수 · 금액). 날짜를 눌러 숫자가 바뀌어도 이 줄은 주간 전체 기준으로 남는다
-  var pw=wk.pw,pwLine=function(n,a,kn,ka){if(!pw)return '';var p=[_wkDl(n,pw[kn],'건수'),_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
+  var pw=wk.pw,pwLine=function(n,a,kn,ka,rv,rk){if(!pw)return '';var cn=(rv!=null&&pw[rk]!=null)?_ppDl(rv,pw[rk],'건수')+' <span style="color:var(--c-mut)">('+pw[kn]+'→'+n+'건)</span>':_wkDl(n,pw[kn],'건수');var p=[cn,_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
   var rateLine=function(v,k){if(!pw||v==null||pw[k]==null)return '';var d=_ppDl(v,pw[k],'');return d?'<div style="margin-top:2px">전주 대비 '+d+' <span style="margin-left:4px">전주 '+(pw[k]*100).toFixed(1)+'%</span></div>':'';};
   window._wkOff={};window._wkRowsK={};window._wkD={c:cday,ct:{c:tot,a:sum},r:rday,ra:raday,rt:rr.length,retSub:retSubTxt,cRows:rows,rRows:rr,pc:wk.pw?wk.pw.cRows:null,pr:wk.pw?wk.pw.rRows:null};window._wkSel={};window._wkPS={};
   var cmin=cdays.concat(rr.map(function(r){return r.cd||'';})).filter(Boolean).sort()[0]||'',axisStart=cmin||(wk.iso?wk.iso[0]:'');
@@ -5018,12 +5018,12 @@ function _cssWeekHTML(wk,label,pd){
   var kpis='<div class="wk5">'
     +'<div class="wk5-c"><div class="wk5-k">'
     +kpi('취소율',noOrd?'-':(cur*100).toFixed(1)+'%',(noOrd?'주문 수량 입력 전':prev==null?'':_cssDl(cur,prev)+' <span style="margin-left:4px">전월 '+(prev*100).toFixed(1)+'%</span>')+rateLine(noOrd?null:cur,'cr')+ordLine,1)
-    +kpi('<span id="wk-c-l">취소</span>','<span id="wk-c-n">'+_cssN(tot)+'</span>'+unit('건'),'<span id="wk-c-s">취소금액 '+_cssN(sum)+'원 · 건당 '+_cssN(tot?Math.round(sum/tot):0)+'원</span>'+pwLine(tot,sum,'c','ca'))
+    +kpi('<span id="wk-c-l">취소</span>','<span id="wk-c-n">'+_cssN(tot)+'</span>'+unit('건'),'<span id="wk-c-s">취소금액 '+_cssN(sum)+'원 · 건당 '+_cssN(tot?Math.round(sum/tot):0)+'원</span>'+pwLine(tot,sum,'c','ca',noOrd?null:cur,'cr'))
     +kpi('재구매율',rp.rate==null?'-':(rp.rate*100).toFixed(1)+'%',rp.rate==null?'':'취소 '+rp.tot+'건 중 재구매 '+rp.n+'건'+(rp.n?'<br>금액 '+_cssN(Math.round(rp.ca/10000))+'만 → '+_cssN(Math.round(rp.na/10000))+'만 원 ('+(rp.keep*100).toFixed(1)+'%)':'')+rateLine(rp.rate,'rpr'))
     +'</div><div class="wk5-t">'+_wkTrend(_wkDays(cdays,wk.iso?[axisStart,wk.iso[1]]:null),'#2b7de0','c',rows,window._wkD.pc,1)+'<div class="wk5-p" id="wk-c-plat">'+_wkPlatPanel(rows,'')+'</div></div><div class="wk6" id="wk-c-list">'+_wkList(rows,'','취소 내역')+'</div></div>'
     +'<div class="wk5-c"><div class="wk5-k">'
     +kpi('반품율',ordTot?(retCur*100).toFixed(1)+'%':'-',(ordTot?_cssDl(retCur,prevRet===''?null:prevRet)+(prevRet===''?'':' <span style="margin-left:4px">전월 '+(prevRet*100).toFixed(1)+'%</span>'):'주문 수량 입력 전')+rateLine(ordTot?retCur:null,'rr'),1)
-    +kpi('<span id="wk-r-l">반품</span>','<span id="wk-ret-n">'+_cssN(rr.length)+'</span>'+unit('건'),'<span id="wk-ret-s">'+retSubTxt+'</span>'+pwLine(rr.length,retAmt,'r','ra'))
+    +kpi('<span id="wk-r-l">반품</span>','<span id="wk-ret-n">'+_cssN(rr.length)+'</span>'+unit('건'),'<span id="wk-ret-s">'+retSubTxt+'</span>'+pwLine(rr.length,retAmt,'r','ra',ordTot?retCur:null,'rr'))
     +'</div><div class="wk5-t"><div id="wk-ret-chart">'+_wkTrend(_wkDays(rr.map(function(r){return r.cd||'';}),wk.iso?[axisStart,wk.iso[1]]:null),'#6b7280','r',rr,window._wkD.pr)+'</div><div class="wk5-p" id="wk-r-plat">'+_wkPlatPanel(rr,'')+'</div></div><div class="wk6" id="wk-r-list">'+_wkList(rr,'','반품 내역')+'</div></div>'
     +'</div>';
   var s='<div class="csd-slide csd-lt csd-fill"><div class="csd-head"><div><div class="wk-ttl"><h2>주간 취소 · 반품 현황</h2>'+_wkSw()+'</div></div><div class="csd-tot"><span class="wk-meta">'+(_wkPeriod(wk)||label)+'</span></div></div>'
