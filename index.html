@@ -4559,6 +4559,13 @@ function _wkRe(rows){
   return {n:n,tot:rows.length,rate:rows.length?n/rows.length:null,ca:ca,na:na,keep:ca?na/ca:null,prods:prods};
 }
 // '건수 ▲12.3%' (증가 빨강 / 감소 파랑). 앞에 '전주 대비' 는 부르는 쪽에서 붙인다. 비교할 값이 없으면 빈 문자열
+// 비율(취소율·반품율·재구매율) 비교는 상대 %가 아니라 두 비율의 차이(%p)로 보여준다. 4.04% → 5.75% = ▲ 1.71%p
+function _ppDl(cur,prev,lab){
+  if(prev==null||cur==null||!isFinite(prev)||!isFinite(cur))return '';
+  var pp=(cur-prev)*100,l=lab?lab+' ':'';
+  if(Math.abs(pp)<0.005)return '<span style="color:var(--c-mut)">'+l+'동일</span>';
+  return '<span style="color:'+(pp>0?'var(--c-red,#d6203a)':'var(--c-blue,#2b7de0)')+'">'+l+(pp>0?'▲':'▼')+' '+Math.abs(pp).toFixed(2)+'%p</span>';
+}
 function _wkDl(cur,prev,lab){
   if(prev==null||!isFinite(prev)||prev<=0)return '';
   var rel=(cur-prev)/prev*100,l=lab?lab+' ':'';
@@ -4712,10 +4719,10 @@ function _cssWkOrders(csv){
 }
 function _cssDl(cur,prev){
   if(prev==null||!isFinite(prev)||prev<=0)return '<em class="csd-dl" style="color:var(--c-mut)">전월 없음</em>';
-  var rel=(cur-prev)/prev*100,pp=(cur-prev)*100;
-  if(Math.abs(rel)<0.05)return '<em class="csd-dl" style="color:var(--c-mut)">– 전월 동일</em>';
-  var up=rel>0;
-  return '<em class="csd-dl" style="color:'+(up?'var(--c-red)':'var(--c-blue)')+'">'+(up?'▲':'▼')+' '+Math.abs(rel).toFixed(1)+'%<span style="font-weight:500;opacity:.75"> ('+(up?'+':'-')+Math.abs(pp).toFixed(1)+'%p)</span></em>';
+  var pp=(cur-prev)*100;
+  if(Math.abs(pp)<0.005)return '<em class="csd-dl" style="color:var(--c-mut)">– 전월 동일</em>';
+  var up=pp>0;
+  return '<em class="csd-dl" style="color:'+(up?'var(--c-red)':'var(--c-blue)')+'">'+(up?'▲':'▼')+' '+Math.abs(pp).toFixed(2)+'%p</em>';
 }
 function _cssWkPairs(wk){
   var p={};wk.orders.forEach(function(o){if(o.n>0&&_CSS_RATE_EXCL.indexOf(o.plat)<0){p[o.brand+'|'+o.plat]=1;(o.mates||[]).forEach(function(b){p[b+'|'+o.plat]=1;});}});return p;
@@ -4939,13 +4946,13 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
   var pw=wk.pw,pwl=function(d){return d?'<br>전주 대비 '+d:'';};
   var pwTot=pw?pwl(_wkDl(tot,pw.c+pw.r,'')):'',pwAmt=pw?pwl(_wkDl(aAll,pw.ca+pw.ra,'')):'';
   var rp=_wkRe(rows);
-  var pwRate=(pw&&!noOrd&&pw.cr!=null)?'<br>전주 '+(pw.cr*100).toFixed(1)+'% / '+(pw.rr*100).toFixed(1)+'% · 취소율 '+_wkDl(cur,pw.cr,''):'';
+  var pwRate=(pw&&!noOrd&&pw.cr!=null)?'<br>전주 '+(pw.cr*100).toFixed(1)+'% / '+(pw.rr*100).toFixed(1)+'% · 취소율 '+_ppDl(cur,pw.cr,''):'';
   var kpis='<div class="op-kpis">'
     +'<div class="op-k"><div class="l">취소·반품 주문</div><div class="v">'+tot+'<small>건</small></div><div class="s">취소 '+rows.length+'건 · 반품 '+rr.length+'건<br>하루 평균 '+(tot/days).toFixed(1)+'건 ('+days+'일 기준)'+pwTot+'</div></div>'
     +'<div class="op-k"><div class="l">상품 금액</div><div class="v">'+N(man(aAll))+'<small>만 원</small></div><div class="s">취소 '+N(man(cA))+'만 원 · 반품 '+N(man(rA))+'만 원<br>주문당 '+(tot?(aAll/tot/10000).toFixed(1):'0')+'만 원'+pwAmt+'</div></div>'
     +'<div class="op-k"><div class="l">취소율 / 반품율</div><div class="v">'+rateMain+'</div><div class="s">'+rateSub+pwRate+'</div></div>'
     +'<div class="op-k hot"><div class="l">가장 많은 상품</div><div class="v">'+(hot?hot.c:0)+'<small>건</small></div><div class="s">'+(hot?e(hot.k)+' · 전체의 '+Math.round(hot.c/tot*100)+'%':'')+(hotRs?'<br>주요 사유 '+e(hotRs.k)+' '+hotRs.c+'건':'')+'</div></div>'
-    +'<div class="op-k"><div class="l">재구매율</div><div class="v">'+(rp.rate==null?'—':(rp.rate*100).toFixed(1)+'<small>%</small>')+'</div><div class="s">'+(rp.rate==null?'':'취소 '+rp.tot+'건 중 '+rp.n+'건'+(rp.n?'<br>금액 '+(rp.keep*100).toFixed(1)+'% ('+N(man(rp.na))+'만 원)':'')+(pw&&pw.rpr!=null?'<br>전주 '+(pw.rpr*100).toFixed(1)+'% · '+_wkDl(rp.rate,pw.rpr,''):''))+'</div></div>'
+    +'<div class="op-k"><div class="l">재구매율</div><div class="v">'+(rp.rate==null?'—':(rp.rate*100).toFixed(1)+'<small>%</small>')+'</div><div class="s">'+(rp.rate==null?'':'취소 '+rp.tot+'건 중 '+rp.n+'건'+(rp.n?'<br>금액 '+(rp.keep*100).toFixed(1)+'% ('+N(man(rp.na))+'만 원)':'')+(pw&&pw.rpr!=null?'<br>전주 '+(pw.rpr*100).toFixed(1)+'% · '+_ppDl(rp.rate,pw.rpr,''):''))+'</div></div>'
     +'</div>';
   var gm=0,gf=0;rows.forEach(function(r){if(r.gender==='남성')gm++;else if(r.gender==='여성')gf++;});
   var ages=topOf(rows.filter(function(r){return r.age&&r.age!=='확인 불가';}),function(r){return r.age;});
@@ -4954,7 +4961,7 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
   if(byProd[0])concl.push('상품은 <b>'+e(byProd[0].k)+' '+byProd[0].c+'건</b>이 가장 많고'+(byProd[1]?', 다음은 '+e(byProd[1].k)+' '+byProd[1].c+'건':'')+'입니다. 상위 '+Math.min(2,byProd.length)+'개 상품이 전체의 '+Math.round((byProd[0].c+(byProd[1]?byProd[1].c:0))/tot*100)+'%를 차지합니다.');
   if(byReason[0]){var cu=[];if(gm+gf)cu.push('성별은 남성 '+Math.round(gm/(gm+gf)*100)+'%·여성 '+Math.round(gf/(gm+gf)*100)+'%');if(ages[0])cu.push('나이는 '+e(ages[0].k)+'가 가장 많음');concl.push('사유는 <b>'+e(byReason[0].k)+' '+byReason[0].c+'건('+Math.round(byReason[0].c/tot*100)+'%)</b>이 가장 많습니다.'+(cu.length?' 취소 고객층: '+cu.join(', ')+'(확인된 건 기준).':''));}
   if(noOrd)concl.push('주문 수량 표가 아직 입력되지 않아 취소율·반품율은 계산하지 않았습니다.');
-  else if(prev!=null){var rel=prev?(cur-prev)/prev*100:0;concl.push('취소율은 <b>'+(cur*100).toFixed(1)+'%</b>로 전월('+(prev*100).toFixed(1)+'%)보다 <b>'+Math.abs(rel).toFixed(1)+'% '+(rel>0?'높아졌습니다':'낮아졌습니다')+'</b>.');}
+  else if(prev!=null){var rel=prev?(cur-prev)/prev*100:0;concl.push('취소율은 <b>'+(cur*100).toFixed(1)+'%</b>로 전월('+(prev*100).toFixed(1)+'%)보다 <b>'+Math.abs((cur-prev)*100).toFixed(2)+'%p '+(rel>0?'높아졌습니다':'낮아졌습니다')+'</b>.');}
   if(rp.n)concl.push('취소 '+rp.tot+'건 중 <b>'+rp.n+'건('+(rp.rate*100).toFixed(1)+'%)</b>이 재구매로 이어졌고, 재구매 금액은 취소금액의 <b>'+(rp.keep*100).toFixed(1)+'%</b>('+N(man(rp.na))+'만 원)입니다. 재구매 제품: '+rp.prods.map(function(p){return e(p.k)+' '+p.c+'건';}).join(' · ')+'.');
   var P={};
   rows.forEach(function(r){var o=P[r.prod]||(P[r.prod]={n:r.prod,c:0,t:0,a:0,rs:{}});o.c++;o.a+=r.amt;var k=_wkRK(r.reason);o.rs[k]=(o.rs[k]||0)+1;});
@@ -4985,7 +4992,7 @@ function _cssWeekHTML(wk,label,pd){
   var incl=rows.length-skipped,ordTot=wk.orders.filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0}).reduce(function(s,o){return s+o.n},0);
   var noOrd=!ordTot,cur=ordTot?incl/ordTot:0,prev=pv&&pv.orders?pv.total/pv.orders:null,rel=(prev&&!noOrd)?(cur-prev)/prev*100:null;
   var prevRet=pd&&pd.ret&&pv&&pv.orders?pd.ret.ret/pv.orders:'';
-  var headline=noOrd?'이번 주 취소 <b>'+_cssN(tot)+'건</b>이 집계되었습니다. 주문 수량이 입력되면 취소율이 표시됩니다.':'이번 주 취소율은 <b>'+(cur*100).toFixed(1)+'%</b>'+(rel===null?'입니다.':'로 전월('+(prev*100).toFixed(1)+'%)보다 <b style="color:'+(rel>0?'var(--c-red)':'var(--c-blue)')+'">'+Math.abs(rel).toFixed(1)+'% '+(rel>0?'높아졌습니다':'낮아졌습니다')+'</b>.');
+  var headline=noOrd?'이번 주 취소 <b>'+_cssN(tot)+'건</b>이 집계되었습니다. 주문 수량이 입력되면 취소율이 표시됩니다.':'이번 주 취소율은 <b>'+(cur*100).toFixed(1)+'%</b>'+(rel===null?'입니다.':'로 전월('+(prev*100).toFixed(1)+'%)보다 <b style="color:'+(rel>0?'var(--c-red)':'var(--c-blue)')+'">'+Math.abs((cur-prev)*100).toFixed(2)+'%p '+(rel>0?'높아졌습니다':'낮아졌습니다')+'</b>.');
   function kpi(l,v,sub,first){return '<div style="flex:1 1 130px;min-width:0;padding:0 20px;'+(first?'padding-left:0;':'border-left:1px solid var(--c-line);')+'"><div class="csd-ch" style="font-size:11px">'+l+'</div><div style="font-size:clamp(18px,1.6vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:4px;white-space:nowrap">'+v+'</div><div style="font-size:11px;color:var(--c-mut);margin-top:3px;min-height:16px">'+sub+'</div></div>';}
   var unit=function(u){return '<span style="font-size:.55em;font-weight:600;color:var(--c-mut);margin-left:3px">'+u+'</span>';};
   var cdays=rows.map(function(r){return r.cd||'';});
@@ -4995,7 +5002,7 @@ function _cssWeekHTML(wk,label,pd){
   var rp=_wkRe(rows),retCur=ordTot?rr.length/ordTot:0,retSubTxt='반품금액 '+_cssN(retAmt)+'원';
   // 전주 대비(건수 · 금액). 날짜를 눌러 숫자가 바뀌어도 이 줄은 주간 전체 기준으로 남는다
   var pw=wk.pw,pwLine=function(n,a,kn,ka){if(!pw)return '';var p=[_wkDl(n,pw[kn],'건수'),_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
-  var rateLine=function(v,k){if(!pw||v==null||pw[k]==null)return '';var d=_wkDl(v,pw[k],'');return d?'<div style="margin-top:2px">전주 대비 '+d+' <span style="margin-left:4px">전주 '+(pw[k]*100).toFixed(1)+'%</span></div>':'';};
+  var rateLine=function(v,k){if(!pw||v==null||pw[k]==null)return '';var d=_ppDl(v,pw[k],'');return d?'<div style="margin-top:2px">전주 대비 '+d+' <span style="margin-left:4px">전주 '+(pw[k]*100).toFixed(1)+'%</span></div>':'';};
   window._wkOff={};window._wkRowsK={};window._wkD={c:cday,ct:{c:tot,a:sum},r:rday,ra:raday,rt:rr.length,retSub:retSubTxt,cRows:rows,rRows:rr,pc:wk.pw?wk.pw.cRows:null,pr:wk.pw?wk.pw.rRows:null};window._wkSel={};window._wkPS={};
   var cmin=cdays.concat(rr.map(function(r){return r.cd||'';})).filter(Boolean).sort()[0]||'',axisStart=cmin||(wk.iso?wk.iso[0]:'');
   // 취소율 분모: 전체 주문 수(주문 표 합계)와 브랜드별 주문 수. 쿠팡 같은 계정(합친 칸)은 브랜드에 넣지 않고 따로 적는다
