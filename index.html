@@ -4284,8 +4284,8 @@ function _cssPopMonth(){
   mEl.innerHTML='';
   // 26년: 10~12월만 / 27년+: 1~12월
   var minM=(selY===2026)?10:1;
-  // 현재 연도이면 현재 월까지만, 아니면 12월까지
-  var maxM=(selY===curY)?curM:12;
+  // 현재 연도이면 다음 달까지(다음 달 주차 탭을 미리 열어 볼 수 있게), 아니면 12월까지
+  var maxM=(selY===curY)?Math.min(12,curM+1):12;
   for(var m=minM;m<=maxM;m++){
     var o=document.createElement('option');o.value=m;o.textContent=m+'월';mEl.appendChild(o);
   }
@@ -4520,7 +4520,18 @@ var _CSS_WEEK_GIDS={'2026-11-1':'542426019','2026-11-2':'990289810'};
 var _cssWkTok=0;
 var _CSS_WEEK_ISO={},_CSS_WEEK_DISP={};
 // 주차 = 토요일 ~ 목요일(6일). 그 주의 화요일(시작+3일)이 속한 달의 주차로 센다 (11월 1주차 = 10/31~11/05)
+// 1일부터 시작하는 1주차가 4일 이하로 짧으면(12월: 12/1~12/3) 2주차와 합쳐 한 주로 센다(12월 = 4주)
 function _cssWkRange(y,m,w){
+  if((+y)*12+m>2026*12+11){
+    var r1=_cssWkRange0(y,m,1),sd=r1?new Date(r1[0]+'T00:00:00'):null;
+    if(r1&&sd.getDate()===1&&sd.getDay()!==6&&(new Date(r1[1]+'T00:00:00')-sd)/864e5<4){
+      if(+w===1){var r2=_cssWkRange0(y,m,2);return r2?[r1[0],r2[1]]:r1;}
+      return _cssWkRange0(y,m,+w+1);
+    }
+  }
+  return _cssWkRange0(y,m,w);
+}
+function _cssWkRange0(y,m,w){
   var d=new Date(+y,m-1,4),s=new Date(+y,m-1,4-((d.getDay()+1)%7)+7*(w-1)),mid=new Date(s.getFullYear(),s.getMonth(),s.getDate()+3);
   if(mid.getMonth()!==m-1)return null;
   var e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+5);
