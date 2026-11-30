@@ -4549,7 +4549,7 @@ function _wkSum(wk){
   var incl=rows.length; // 취소율 분자는 취소 건 전부
   var ord=wk.orders.filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0;}).reduce(function(s,o){return s+o.n;},0);
   var sum=function(l){return l.reduce(function(s,r){return s+r.amt;},0);};
-  return {c:rows.length,ca:sum(rows),r:rr.length,ra:sum(rr),cr:ord?incl/ord:null,rr:ord?rr.length/ord:null,rpr:_wkRe(rows).rate};
+  return {o:ord,c:rows.length,ca:sum(rows),r:rr.length,ra:sum(rr),cr:ord?incl/ord:null,rr:ord?rr.length/ord:null,rpr:_wkRe(rows).rate};
 }
 // 재구매: 취소 건 중 재주문번호(L열)가 있는 건. 재주문번호 1개 = 주문 1건. 금액은 원래 취소금액(K) 대비 실 결제금액(N)
 function _wkRe(rows){
@@ -4565,6 +4565,12 @@ function _ppDl(cur,prev,lab){
   var pp=(cur-prev)*100,l=lab?lab+' ':'';
   if(Math.abs(pp)<0.005)return '<span style="color:var(--c-mut)">'+l+'동일</span>';
   return '<span style="color:'+(pp>0?'var(--c-red,#d6203a)':'var(--c-blue,#2b7de0)')+'">'+l+(pp>0?'▲':'▼')+' '+Math.abs(pp).toFixed(2)+'%p</span>';
+}
+function _amtDl(a,o,pa,po,lab){
+  if(!o||!po)return null;
+  var c=Math.round(a/o),p=Math.round(pa/po),d=c-p,l=lab?lab+' ':'';
+  if(!d)return '<span style="color:var(--c-mut)">'+l+'주문당 동일</span>';
+  return '<span style="color:'+(d>0?'var(--c-red,#d6203a)':'var(--c-blue,#2b7de0)')+'">'+l+'주문당 '+(d>0?'▲':'▼')+' '+Math.abs(d).toLocaleString('ko-KR')+'원</span> <span style="color:var(--c-mut)">('+p.toLocaleString('ko-KR')+'→'+c.toLocaleString('ko-KR')+'원)</span>';
 }
 function _wkDl(cur,prev,lab){
   if(prev==null||!isFinite(prev)||prev<=0)return '';
@@ -4946,7 +4952,7 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
   var rateSub=noOrd?'주문 수량이 입력되면 취소율·반품율이 표시됩니다':'전월 '+(prev==null?'-':(prev*100).toFixed(1)+'%')+' / '+(prevRet===''?'-':(prevRet*100).toFixed(1)+'%');
   // 전주 대비(전주 시트가 있을 때만 한 줄 추가)
   var pw=wk.pw,pwl=function(d){return d?'<br>전주 대비 '+d:'';};
-  var pwTot=pw?pwl((!noOrd&&pw.cr!=null&&pw.rr!=null)?_ppDl(cur+retCur,pw.cr+pw.rr,'')+' ('+(pw.c+pw.r)+'→'+tot+'건)':_wkDl(tot,pw.c+pw.r,'')):'',pwAmt=pw?pwl(_wkDl(aAll,pw.ca+pw.ra,'')):'';
+  var pwTot=pw?pwl((!noOrd&&pw.cr!=null&&pw.rr!=null)?_ppDl(cur+retCur,pw.cr+pw.rr,'')+' ('+(pw.c+pw.r)+'→'+tot+'건)':_wkDl(tot,pw.c+pw.r,'')):'',pwAmt=pw?pwl(_amtDl(aAll,noOrd?0:(wk.orders||[]).reduce(function(t,o){return t+o.n;},0),pw.ca+pw.ra,pw.o,'')||_wkDl(aAll,pw.ca+pw.ra,'')):'';
   var rp=_wkRe(rows);
   var pwRate=(pw&&!noOrd&&pw.cr!=null)?'<br>전주 '+(pw.cr*100).toFixed(1)+'% / '+(pw.rr*100).toFixed(1)+'% · 취소율 '+_ppDl(cur,pw.cr,''):'';
   var kpis='<div class="op-kpis">'
@@ -5003,7 +5009,7 @@ function _cssWeekHTML(wk,label,pd){
   rr.forEach(function(r){retAmt+=r.amt;if(r.cd){rday[r.cd]=(rday[r.cd]||0)+1;raday[r.cd]=(raday[r.cd]||0)+r.amt;}});
   var rp=_wkRe(rows),retCur=ordTot?rr.length/ordTot:0,retSubTxt='반품금액 '+_cssN(retAmt)+'원';
   // 전주 대비(건수 · 금액). 날짜를 눌러 숫자가 바뀌어도 이 줄은 주간 전체 기준으로 남는다
-  var pw=wk.pw,pwLine=function(n,a,kn,ka,rv,rk){if(!pw)return '';var cn=(rv!=null&&pw[rk]!=null)?_ppDl(rv,pw[rk],'건수')+' <span style="color:var(--c-mut)">('+pw[kn]+'→'+n+'건)</span>':_wkDl(n,pw[kn],'건수');var p=[cn,_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
+  var pw=wk.pw,pwLine=function(n,a,kn,ka,rv,rk){if(!pw)return '';var cn=(rv!=null&&pw[rk]!=null)?_ppDl(rv,pw[rk],'건수')+' <span style="color:var(--c-mut)">('+pw[kn]+'→'+n+'건)</span>':_wkDl(n,pw[kn],'건수');var p=[cn,(rv!=null&&_amtDl(a,ordTot,pw[ka],pw.o,'금액'))||_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
   var rateLine=function(v,k){if(!pw||v==null||pw[k]==null)return '';var d=_ppDl(v,pw[k],'');return d?'<div style="margin-top:2px">전주 대비 '+d+' <span style="margin-left:4px">전주 '+(pw[k]*100).toFixed(1)+'%</span></div>':'';};
   window._wkOff={};window._wkRowsK={};window._wkD={c:cday,ct:{c:tot,a:sum},r:rday,ra:raday,rt:rr.length,retSub:retSubTxt,cRows:rows,rRows:rr,pc:wk.pw?wk.pw.cRows:null,pr:wk.pw?wk.pw.rRows:null};window._wkSel={};window._wkPS={};
   var cmin=cdays.concat(rr.map(function(r){return r.cd||'';})).filter(Boolean).sort()[0]||'',axisStart=cmin||(wk.iso?wk.iso[0]:'');
