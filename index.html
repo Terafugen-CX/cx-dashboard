@@ -4659,7 +4659,9 @@ function _cssWkVoc(csv,iso){
 function _cssWkRows(csv){
   var rows=_parseCSV(csv),out=[],rets=[],blk='',H=null,hi=-1,cRM=-1,cRA=-1;
   for(var i=0;i<rows.length&&!H;i++){var t=rows[i].map(function(x){return String(x||'').trim();});if(t.indexOf('주문번호')>=0&&t.indexOf('브랜드')>=0){H={};t.forEach(function(x,k){if(x&&H[x]==null)H[x]=k;});hi=i;
-    if(H['재주문번호']!=null){cRM=t.indexOf('제품',H['재주문번호']);cRA=t.indexOf('실 결제금액',H['재주문번호']);} // 재주문번호 오른쪽 '제품'(M열)·'실 결제금액'(N열)은 재구매 정보
+    // L열 머리글이 '재주문번호' 대신 '실 결제금액' 으로 적힌 탭(26-11 4주차 등): 두 번째 '제품'(M열) 바로 왼쪽을 재주문번호로 본다
+    if(H['재주문번호']==null&&H['제품']!=null){var p2=t.indexOf('제품',H['제품']+1);if(p2>0)H['재주문번호']=p2-1;}
+    if(H['재주문번호']!=null){cRM=t.indexOf('제품',H['재주문번호']);cRA=t.indexOf('실 결제금액',H['재주문번호']+1);} // 재주문번호 오른쪽 '제품'(M열)·'실 결제금액'(N열)은 재구매 정보
     // 탭마다 머리글이 조금씩 다르다: A열 머리글이 비거나 바뀌어도 날짜로, K열이 '실 결제금액'이어도 취소 금액으로 읽는다
     if(H['날짜']==null)H['날짜']=0;
     if(H['금액']==null&&H['실 결제금액']!=null&&H['실 결제금액']!==cRA)H['금액']=H['실 결제금액'];}}
