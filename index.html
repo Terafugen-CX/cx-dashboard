@@ -445,6 +445,29 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-seg.dim{opacity:.38}
 .csd-seg.dim:hover{opacity:.7}
 .csd-g01{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 00 · 요약: 위 숫자 4칸, 아래 브랜드별 전월 대비 3칸 */
+.csd-s4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.csd-s4 .csd-card{gap:6px;padding:20px 22px}
+.csd-s4 .k{font-size:14px;font-weight:700;color:var(--c-mut)}
+.csd-s4 .v{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.csd-s4 .v small{font-size:16px;font-weight:600;color:var(--c-mut);margin-left:3px}
+.csd-s4 .r{font-size:14px;color:var(--c-mut);line-height:1.6}
+.csd-s4 .r b{color:var(--c-fg)}
+.csd-s4 .csd-dl{font-style:normal;font-weight:700}
+.csd-s3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;flex:1;min-height:0}
+.csd-s3 .csd-card{overflow:auto;min-height:0}
+.csd-sb{width:100%;border-collapse:collapse;font-size:14px}
+.csd-sb th{font-size:12px;font-weight:700;color:var(--c-mut);text-align:right;padding:8px 10px;border-bottom:1px solid var(--c-line)}
+.csd-sb th:first-child,.csd-sb td:first-child{text-align:left}
+.csd-sb td{padding:10px;border-bottom:1px solid var(--c-line);text-align:right;font-variant-numeric:tabular-nums}
+.csd-sb td:first-child{font-weight:700}
+.csd-sb tr:last-child td{border-bottom:none}
+.csd-sb td.pv{color:var(--c-mut)}
+.csd-sb td.cv{font-weight:800}
+.csd-up{color:var(--c-red);font-weight:700}.csd-dn{color:var(--c-blue);font-weight:700}.csd-eq{color:var(--c-mut)}
+.csd-sh{margin-top:auto;padding-top:10px;border-top:1px dashed var(--c-line);font-size:13px;color:var(--c-mut);line-height:1.7}
+.csd-sh b{color:var(--c-fg)}
+@media(max-width:800px){.csd-s4{grid-template-columns:repeat(2,minmax(0,1fr))}.csd-s3{grid-template-columns:1fr;flex:none}.csd-s4 .v{font-size:30px}}
 /* 03 · VOC: 왼쪽 유형 숫자 + 브랜드·상품별 표, 오른쪽 상세 유형 TOP + 운영·프로세스 / 상품 품질 원문 */
 .csd-g03{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
 .csd-g03>.csd-card{min-height:0}
@@ -462,9 +485,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-vt td.b{white-space:nowrap;border-right:1px solid var(--c-line)}
 .csd-vt td.b b{display:flex;align-items:center;gap:8px;font-size:15px}
 .csd-vt td.b b i{width:8px;height:8px;border-radius:50%;flex:none}
-.csd-vt td.b small{display:block;font-size:13px;color:var(--c-mut);margin:2px 0 0 16px}
+.csd-vt td.b small{display:block;font-size:13px;color:var(--c-mut);margin-top:2px}
+.csd-vt th:not(:last-child),.csd-vt td:not(:last-child){border-right:1px solid var(--c-line)} /* 열 사이 세로 구분선 */
+.csd-vt .t{width:18%}
+.csd-vt td.t .csd-tg{white-space:normal;max-width:100%} /* 유형 칩은 칸 안에서 줄바꿈 */
 .csd-vt td.p{white-space:nowrap;font-weight:600}
-.csd-vt td.n,.csd-vt th.n{text-align:right;width:56px}
+.csd-vt td.n,.csd-vt th.n{text-align:center;width:11%}
 .csd-vt td.n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .csd-vt tr.bt td{border-top:1px solid var(--c-dim)}
 .csd-vt tbody tr:first-child td{border-top:none}
@@ -4535,7 +4561,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-vtw,.csd-vx'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5254,6 +5280,7 @@ function _cssMonthRender(box,y,m,d){
   +'</div>'
   +'<p class="csd-sub">주문취소 <b style="color:var(--c-fg)">'+c.total+'건</b>(입금 전 '+c.dep+'건 · 결제 후 '+c.paid+'건), 반품 <b style="color:var(--c-red)">'+r.ret+'건</b>, 교환 <b style="color:var(--c-blue)">'+r.exc+'건</b><br>총 주문 '+_cssN(c.orders)+'건 기준 취소율 <b style="color:var(--c-fg)">'+_cssPct(c.total,c.orders)+'</b>'+(c.ex!=null?c.ex:'(쿠팡·EMS·CJ온스타일 제외)')+'<br>결제 후 취소 사유의 '+c.pRe+'%는 재주문(재결제), '+c.pSim+'% 단순 변심.'+(r.prod.length?'<br>반품 <b style="color:var(--c-fg)">1위</b>: '+r.prod[0][0]+' '+r.prod[0][1]+'건':'')+'</p>'
   +'<div class="csd-bot"><div>대상 브랜드<b>'+(d.brandsTxt||'테라퓨젠 · 프로즌랩 · 덴티플라 · 메디그로우 · 셀로핏 · 파미코젠')+'</b></div></div></div>');
+  S.push(_cssSumShell(y,m));
   var live=c.brands.filter(function(x){return x[1]>0}).map(function(x,i){return [x[0],x[1],_cssBrandCol[x[0]]||_cssPal[i]]});
   window._cssCur=c;window._cssSel=null;
   S.push('<div class="csd-slide '+tones[ti++%2]+' csd-fill"><div class="csd-head"><div><div class="csd-eb">01 · 취소 현황</div><h2>브랜드별 주문 취소</h2></div></div>'
@@ -5275,7 +5302,7 @@ function _cssMonthRender(box,y,m,d){
   var dots=S.map(function(_,k){return '<i class="csd-dot'+(k?'':' on')+'"></i>'}).join('');
   box.innerHTML='<div class="csd"><div class="csd-vp" id="csd-vp">'+S.join('')+'<div class="csd-dots">'+dots+'</div></div></div>';
   _cssIdx=0;_cssBusy=false;
-  var vp=document.getElementById('csd-vp');_cssGo(0);_cssBind(vp);_cssShow(null);_cssShowR(null);
+  var vp=document.getElementById('csd-vp');_cssGo(0);_cssBind(vp);_cssShow(null);_cssShowR(null);_cssSumFill(y,m,d);
 }
 
 // 취소 사유 → 10월 통합과 같은 묶음. '[고객변심] …' 처럼 앞의 꺾쇠 분류는 떼고 본다
@@ -5360,17 +5387,63 @@ function _cssVocSlide(V){
   var trs='';
   cnt(V,function(v){return v.b;}).forEach(function(b){var lb=V.filter(function(v){return v.b===b[0];}),ps=cnt(lb,function(v){return v.p;});
     ps.forEach(function(p,i){var l=lb.filter(function(v){return v.p===p[0];});
-      trs+='<tr'+(i?'':' class="bt"')+'>'+(i?'':'<td class="b" rowspan="'+ps.length+'"><b><i style="background:'+(BC[b[0]]||'var(--c-dim)')+'"></i>'+e(b[0])+'</b><small>'+b[1]+'건</small></td>')
-        +'<td class="p">'+e(p[0])+'</td><td>'+tags(cnt(l,tyOf))+'</td><td>'+tags(cnt(l,function(v){return v.ds;}))+'</td><td class="n">'+p[1]+'</td></tr>';});});
+      trs+='<tr'+(i?'':' class="bt"')+'>'+(i?'':'<td class="b" rowspan="'+ps.length+'"><b>'+e(b[0])+'</b><small>'+b[1]+'건</small></td>')
+        +'<td class="p">'+e(p[0])+'</td><td class="t">'+tags(cnt(l,tyOf))+'</td><td>'+tags(cnt(l,function(v){return v.ds;}))+'</td><td class="n">'+p[1]+'</td></tr>';});});
   var D=cnt(V,function(v){return v.ds;}).slice(0,6),dm=D.length?D[0][1]:1;
   var bars='<div class="csd-vb">'+D.map(function(x){var c=cls(x[0]);return '<div><span title="'+e(x[0])+'">'+e(x[0])+'</span><s><u style="width:'+(x[1]/dm*100)+'%'+(c?';background:var(--c-'+(c===' op'?'red':'gold')+')':'')+'"></u></s><b>'+x[1]+'</b></div>';}).join('')+'</div>';
   var X=V.filter(function(v){return v.x;}),f=function(d){var p=d.split('-');return p[1]+'.'+p[2];};
   var side=X.length?X.map(function(v){return '<div class="csd-vi'+(v.x==='q'?' q':'')+'"><div class="m"><b>'+(v.x==='q'?'상품 품질':'운영 · 프로세스')+'</b>'+f(v.d)+' · '+e(v.b)+' · '+e(v.p)+'</div><div class="h">'+e(v.h||'(내용 없음)')+'</div></div>';}).join('')
     :'<div style="font-size:14px;color:var(--c-mut)">이 기간에 운영 · 프로세스 / 상품 품질 VOC가 없습니다.</div>';
   return '<div class="csd-slide csd-lt csd-fill">'+head
-    +'<div class="csd-grid csd-g03"><div class="csd-card csd-l">'+kpi+'<div class="csd-vtw"><table class="csd-vt"><thead><tr><th>브랜드</th><th>상품명</th><th>유형</th><th>상세 유형</th><th class="n">건</th></tr></thead><tbody>'+trs+'</tbody></table></div></div>'
+    +'<div class="csd-grid csd-g03"><div class="csd-card csd-l">'+kpi+'<div class="csd-vtw"><table class="csd-vt"><thead><tr><th>브랜드</th><th>상품명</th><th class="t">유형</th><th>상세 유형</th><th class="n">건</th></tr></thead><tbody>'+trs+'</tbody></table></div></div>'
     +'<div class="csd-vr"><div class="csd-card"><div class="csd-ch">상세 유형 TOP '+D.length+'</div>'+bars+'</div>'
     +'<div class="csd-card csd-vx"><div class="csd-ch">운영 · 프로세스 / 상품 품질 ('+X.length+'건)</div>'+side+'</div></div></div></div>';
+}
+// 00 · 요약: 취소 · 교환반품 · VOC 를 한 장에, 전월 대비 증감까지. 전월은 고정 데이터(_CSS_DATA)가 있으면 그것, 없으면 시트에서 집계
+function _cssSumShell(y,m){return '<div class="csd-slide csd-lt csd-fill" id="csd-sum"><div class="csd-head"><div><div class="csd-eb">00 · 요약</div><h2>'+m+'월 한눈에 보기</h2></div></div><div class="csd-empty">전월 데이터 불러오는 중…</div></div>';}
+function _cssPrevMon(y,m){
+  var py=+m>1?+y:+y-1,pm=+m>1?+m-1:12,sd=_CSS_DATA[py+'-'+pm];
+  if(sd)return Promise.resolve({d:sd,voc:null,m:pm}); // 고정 데이터 달은 VOC 시트 이전이라 VOC 비교 없음
+  if(py*12+pm<2026*12+11)return Promise.resolve(null);
+  return Promise.all([_cssMonthData(py,pm),_vocGetCsv(false).catch(function(){return '';})]).then(function(a){var o=a[0];if(!o.weeks.length||!(o.rows.length||o.rets.length))return null;
+    return {d:_cssMonthAgg(o.rows,o.rets,o.orders,o.weeks),voc:a[1]?_cssMonVoc(a[1],o.lo,o.hi):null,m:pm};}).catch(function(){return null;});
+}
+function _cssSumFill(y,m,d){
+  var tok=_cssWkTok;
+  _cssPrevMon(y,m).then(function(P){
+    var el=document.getElementById('csd-sum');if(!el||tok!==_cssWkTok)return;
+    var e=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+    var c=d.cancel,r=d.ret,V=d.voc||[],pc=P&&P.d.cancel,pr=P&&P.d.ret,PV=P&&P.voc;
+    var rt=function(x){return (x.ret||0)+(x.exc||0);},rate=function(n,o){return o?n/o:null;};
+    var dn=function(cu,pv){if(pv==null)return '<span class="csd-eq">-</span>';var x=cu-pv;return x?'<span class="'+(x>0?'csd-up':'csd-dn')+'">'+(x>0?'▲ ':'▼ ')+_cssN(Math.abs(x))+'</span>':'<span class="csd-eq">–</span>';};
+    var pm=P?P.m+'월':'전월';
+    var cR=rate(c.total,c.orders),pcR=pc?rate(pc.total,pc.orders):null,rR=rate(rt(r),c.orders),prR=pr&&pc?rate(rt(pr),pc.orders):null;
+    // 비율 줄: 이번 달 % + 전월 대비 %p + (전월 %, 전월 건→이번 건)
+    var rl=function(cur,prev,pn,cn){return cur==null?'주문 수 입력 전':(cur*100).toFixed(2)+'% '+(prev==null?'<em class="csd-dl" style="color:var(--c-mut)">전월 없음</em>':_cssDl(cur,prev)+'<br><span>'+pm+' '+(prev*100).toFixed(2)+'% · '+_cssN(pn)+'건→'+_cssN(cn)+'건</span>');};
+    var op=V.filter(function(v){return v.t.some(function(t){return t.replace(/[\s·]+/g,'')==='운영프로세스';});}).length;
+    var kpi='<div class="csd-s4">'
+      +'<div class="csd-card"><div class="k">총 주문</div><div class="v">'+_cssN(c.orders||0)+'<small>건</small></div><div class="r">'+(pc&&pc.orders?pm+' '+_cssN(pc.orders)+'건 · '+dn(c.orders,pc.orders)+'건':'전월 없음')+'</div></div>'
+      +'<div class="csd-card"><div class="k">주문 취소</div><div class="v">'+_cssN(c.total)+'<small>건</small></div><div class="r">취소율 <b>'+rl(cR,pcR,pc?pc.total:0,c.total)+'</b></div></div>'
+      +'<div class="csd-card"><div class="k">교환 · 반품</div><div class="v">'+_cssN(rt(r))+'<small>건</small></div><div class="r">반품율 <b>'+rl(rR,prR,pr?rt(pr):0,rt(r))+'</b></div></div>'
+      +'<div class="csd-card"><div class="k">VOC</div><div class="v">'+V.length+'<small>건</small></div><div class="r">'+(PV?pm+' '+PV.length+'건 · '+dn(V.length,PV.length)+'건':'전월 VOC 없음')+'<br>운영 · 프로세스 <b>'+op+'건</b></div></div></div>';
+    // 브랜드별 전월 대비 표
+    var tb=function(cur,prev,ttl,foot){var ks=cur.map(function(x){return x[0];});(prev||[]).forEach(function(x){if(ks.indexOf(x[0])<0)ks.push(x[0]);});
+      var cm={},pmp={};cur.forEach(function(x){cm[x[0]]=x[1];});(prev||[]).forEach(function(x){pmp[x[0]]=x[1];});
+      return '<div class="csd-card"><div class="csd-ch">'+ttl+'</div><table class="csd-sb"><thead><tr><th>브랜드</th><th>'+pm+'</th><th>'+m+'월</th><th>증감</th></tr></thead><tbody>'
+        +ks.map(function(k){var cu=cm[k]||0,pv=prev?(pmp[k]||0):null;return '<tr><td>'+e(k)+'</td><td class="pv">'+(pv==null?'-':_cssN(pv))+'</td><td class="cv">'+_cssN(cu)+'</td><td>'+dn(cu,pv)+'</td></tr>';}).join('')
+        +'</tbody></table>'+(foot?'<div class="csd-sh">'+foot+'</div>':'')+'</div>';};
+    var rb=function(x){return (x.byBrand||[]).map(function(b){return [b.n,b.t!=null?b.t:rt(b)];});};
+    var vb=function(L){var o={},a=[];L.forEach(function(v){if(!(v.b in o)){o[v.b]=0;a.push(v.b);}o[v.b]++;});return a.map(function(k){return [k,o[k]];}).sort(function(p,q){return q[1]-p[1];});};
+    var top=function(L){return L&&L.length?e(L[0][0])+' '+L[0][1]+'건':'-';};
+    var vd={};V.forEach(function(v){v.ds.forEach(function(k){vd[k]=(vd[k]||0)+1;});});var vds=Object.keys(vd).map(function(k){return [k,vd[k]];}).sort(function(p,q){return q[1]-p[1];});
+    var cRs=(c.reasons||[]).slice().sort(function(p,q){return q[1]-p[1];});
+    var body='<div class="csd-s3">'
+      +tb(c.brands||[],pc?pc.brands:null,'주문 취소 · 브랜드별','주요 사유 <b>'+top(cRs)+'</b>'+(c.pRe!=null?' · 결제 후 취소 중 재주문 <b>'+c.pRe+'%</b>':''))
+      +tb(rb(r),pr?rb(pr):null,'교환 · 반품 · 브랜드별','반품 1위 <b>'+top(r.prod)+'</b>')
+      +tb(vb(V),PV?vb(PV):null,'VOC · 브랜드별','상세 유형 1위 <b>'+top(vds)+'</b>')
+      +'</div>';
+    el.innerHTML='<div class="csd-head"><div><div class="csd-eb">00 · 요약</div><h2>'+m+'월 한눈에 보기</h2></div><div style="font-size:14px;color:var(--c-mut)">증감은 '+pm+' 대비 · <span class="csd-up">▲ 증가</span> <span class="csd-dn">▼ 감소</span></div></div>'+kpi+body;
+  });
 }
 function _cssMonthLoad(box,y,m){
   var tok=++_cssWkTok;
