@@ -4709,6 +4709,26 @@ var _CSS_RATE_EXCL=[];
 // 같은 계정을 쓰는 플랫폼: 시트에서 앞 브랜드 칸에 합산 숫자를 넣는다(쿠팡 프로즌랩=프로즌랩+메디그로우, 셀로핏=셀로핏+덴티플라)
 // 쿠팡 같은 계정: 시트에서 합친 칸이 어느 브랜드 줄에 적히든(위쪽 브랜드 줄) 짝 브랜드를 함께 묶는다
 var _CSS_SHARED={'쿠팡':{'프로즌랩':['메디그로우'],'메디그로우':['프로즌랩'],'셀로핏':['덴티플라'],'덴티플라':['셀로핏']}};
+// 한 달 한 탭(2026-12~): 주문 표를 주차마다 하나씩 둔다. 표 머리줄 맨 왼쪽 칸(브랜드 열 위)에 '1주차'·'2주차' … 를 적는다
+// 이름 없는 표 하나만 있으면 월 합계로 본다
+function _cssWkOrderTables(csv){
+  var rows=_parseCSV(csv),out=[];
+  for(var a=0;a<rows.length;a++){var t=rows[a].map(function(x){return String(x||'').trim();});
+    for(var c=1;c<t.length-1;c++){if(t[c]!=='자사몰'||t[c+1]!=='쿠팡')continue;
+      var P=[];for(var p=c;p<t.length&&t[p];p++)P.push(t[p]);
+      var lab=t[c-1]||'',wm=/(\d+)\s*주차/.exec(lab),ord=[];
+      for(var k=a+1;k<rows.length&&k<a+20;k++){var r=rows[k],bn=String(r[c-1]||'').trim();if(!bn||String(r[c]||'').trim()==='자사몰')break; // 빈 줄이나 다음 표 머리줄에서 멈춤
+        P.forEach(function(pl,x){var q=_cssAmt(r[c+x]);if(q>0)ord.push({brand:bn,plat:pl,n:q,mates:(_CSS_SHARED[pl]||{})[bn]||null});});}
+      out.push({w:wm?+wm[1]:0,lab:lab,orders:ord});break;}}
+  return out;
+}
+// w: 주차 번호(그 주차 표), 0: 월 합계(주차 표가 있으면 전부 더하고, 없으면 이름 없는 표)
+function _cssOrdFor(csv,w){
+  var T=_cssWkOrderTables(csv||''),wk=T.filter(function(t){return t.w;});
+  if(w){var t=wk.filter(function(t){return t.w===+w;})[0];return t?t.orders:[];}
+  if(wk.length)return [].concat.apply([],wk.map(function(t){return t.orders;}));
+  var u=T.filter(function(t){return !t.w;})[0];return u?u.orders:[];
+}
 function _cssWkOrders(csv){
   var rows=_parseCSV(csv),c=-1,h=-1,out=[],cb='';
   // 표 양식(2026-11 2주차~): 머리글 '자사몰 · 쿠팡 · …' 행, 그 왼쪽 칸이 브랜드. 칸 값 = 브랜드·플랫폼 주문 수
@@ -5161,7 +5181,7 @@ function _cssWeekLoad(box,y,m,w){
     var wk=_cssWkIn(_cssWkRows(t),iso),pRaw=tv[2]?_cssWkRows(tv[2]):null;
     // 전주 탭에 적힌 금요일(이번 주 시작 전날) 건은 이번 주로 가져온다
     // 한 달 한 탭이면 전주도 같은 탭 → 금요일 건을 다시 붙이면 두 번 센다. 주문 표는 월 합계라 주간 취소율에는 쓰지 않는다
-    if(_mon){wk.orders=[];if(pRaw)pRaw.orders=[];}
+    if(_mon){wk.orders=_cssOrdFor(tv[0],+w);if(pRaw&&_same)pRaw.orders=_cssOrdFor(tv[2],pw2[2]);}
     if(pRaw&&iso&&!_same){var fri=_cssWkFri(iso),isF=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(pRaw.rows.filter(isF));wk.retRows=wk.retRows.concat(pRaw.retRows.filter(isF));}
     wk.voc=_cssWkVoc(tv[1],iso&&[_cssWkFri(iso),iso[1]]);
     if(!wk.rows.length){box.innerHTML='<div class="csd-empty">시트에 집계할 데이터가 없습니다.</div>';return;}
@@ -5261,7 +5281,7 @@ function _cssMonthData(y,m){
   }).then(function(ts){
     var rows=[],rets=[],orders=[],weeks=[];
     ts.forEach(function(t,i){if(!t)return;var wk=_cssWkRows(t),f=function(r){return r.cd?(r.cd>=lo&&r.cd<=hi):i>0;};
-      if(i){weeks.push(_cssMonMode(y,m)?'월간':i);orders=orders.concat(wk.orders);}
+      if(i){weeks.push(_cssMonMode(y,m)?'월간':i);orders=orders.concat(_cssMonMode(y,m)?_cssOrdFor(t,0):wk.orders);}
       rows=rows.concat(wk.rows.filter(f));rets=rets.concat(wk.retRows.filter(f));});
     return {rows:rows,rets:rets,orders:orders,weeks:weeks,lo:lo,hi:hi};
   });
@@ -5789,7 +5809,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS 가 넓은 표 
       return Promise.all([csvOf(g),same?'':csvOf(pg).catch(function(){return '';})]);
     }).then(function(t){var wk=_cssWkIn(_cssWkRows(t[0]),iso);
       if(t[1]){var p=_cssWkRows(t[1]),fri=_cssWkFri(iso),f=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(p.rows.filter(f));wk.retRows=wk.retRows.concat(p.retRows.filter(f));}
-      return {rows:wk.rows,rets:wk.retRows,orders:mon?[]:wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
+      return {rows:wk.rows,rets:wk.retRows,orders:mon?_cssOrdFor(t[0],w):wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
   }
   function load(p){
     if(p.kind==='week')return weekData(p.y,p.m,p.w);
