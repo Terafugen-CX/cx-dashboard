@@ -963,10 +963,10 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 <script>
 (function(){
   // shortcut: 화면만 가리는 로그인이다. 소스·시트는 공개라 데이터 보호는 아님. 진짜 보호가 필요하면 비공개 호스팅으로 옮길 것
-  var CID='355286319137-2cipbd76d4dd9159429q5cd7jbvkm8cd.apps.googleusercontent.com', DOMAIN='terafugen.com', KEY='cx-auth', DAYS=30;
+  var CID='355286319137-2cipbd76d4dd9159429q5cd7jbvkm8cd.apps.googleusercontent.com', DOMAIN='terafugen.com', KEY='cx-auth', DAYS=3;
   var gate=document.getElementById('login-gate'), msg=document.getElementById('lg-msg');
   if(location.protocol==='file:'){gate.hidden=true;return;} // 내 PC 에서 파일로 열 때는 건너뜀
-  try{var a=JSON.parse(localStorage.getItem(KEY)||'null');if(a&&a.exp>Date.now()&&/@terafugen\.com$/.test(a.email)){gate.hidden=true;return;}}catch(e){}
+  try{var a=JSON.parse(localStorage.getItem(KEY)||'null');if(a&&a.exp>Date.now()&&a.exp<=Date.now()+DAYS*86400000&&/@terafugen\.com$/.test(a.email)){gate.hidden=true;return;}}catch(e){}
   function loadGsi(){return new Promise(function(ok,no){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=function(){no(new Error('구글 로그인 스크립트를 불러오지 못했습니다'));};document.head.appendChild(s);});}
   document.getElementById('lg-btn').addEventListener('click',function(){
     msg.textContent='';
