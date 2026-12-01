@@ -445,33 +445,49 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-seg.dim{opacity:.38}
 .csd-seg.dim:hover{opacity:.7}
 .csd-g01{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* 03 · VOC: 왼쪽 브랜드·상품별 표, 오른쪽 운영·프로세스 / 상품 품질 원문 */
-.csd-g03{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
-.csd-g03 .csd-card{overflow:auto;min-height:0}
-.csd-vsum{display:flex;gap:10px;flex-wrap:wrap}
-.csd-vsum>div{flex:1;min-width:150px;background:var(--c-bg);border:1px solid var(--c-line);border-radius:10px;padding:10px 14px}
-.csd-vsum b{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--c-mut);margin-bottom:6px}
-.csd-vsum span{display:inline-block;font-size:13px;margin:0 10px 2px 0;white-space:nowrap}
-.csd-vsum span i{font-style:normal;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
-.csd-vt{width:100%;border-collapse:collapse;font-size:13px}
-.csd-vt th{text-align:left;font-size:12px;font-weight:700;color:var(--c-mut);padding:6px 8px;border-bottom:1px solid var(--c-line);white-space:nowrap;position:sticky;top:0;background:var(--c-sf)}
-.csd-vt td{padding:8px;border-bottom:1px solid var(--c-line);vertical-align:top}
-.csd-vt td.b{font-weight:700;white-space:nowrap}
-.csd-vt td.p{white-space:nowrap}
-.csd-vt td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.csd-vt tr.bt td{border-top:2px solid var(--c-dim)}
-.csd-tg{display:inline-block;font-size:12px;line-height:1.5;padding:1px 8px;border-radius:99px;background:var(--c-bg);border:1px solid var(--c-line);margin:0 4px 4px 0;white-space:nowrap}
-.csd-tg i{font-style:normal;font-weight:700;margin-left:3px}
-.csd-tg.zt{color:var(--c-blue);border-color:var(--c-blue)}
-.csd-tg.sr{color:var(--c-gold);border-color:var(--c-gold)}
-.csd-tg.op{color:var(--c-red);border-color:var(--c-red)}
-.csd-vi{border:1px solid var(--c-line);border-left:3px solid var(--c-red);border-radius:8px;padding:10px 12px;background:var(--c-bg)}
+/* 03 · VOC: 왼쪽 유형 숫자 + 브랜드·상품별 표, 오른쪽 상세 유형 TOP + 운영·프로세스 / 상품 품질 원문 */
+.csd-g03{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.csd-g03>.csd-card{min-height:0}
+.csd-g03 .csd-l{gap:16px}
+.csd-vk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.csd-vk>div{background:var(--c-bg);border:1px solid var(--c-line);border-radius:10px;padding:14px 18px}
+.csd-vk span{display:block;font-size:13px;font-weight:600;color:var(--c-mut);margin-bottom:4px}
+.csd-vk b{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.csd-vk b small{font-size:14px;font-weight:600;color:var(--c-mut);margin-left:2px}
+.csd-vtw{flex:1;min-height:0;overflow:auto;border:1px solid var(--c-line);border-radius:10px;background:var(--c-bg)}
+.csd-vt{width:100%;height:100%;border-collapse:collapse;font-size:14px}
+.csd-vt th{text-align:left;font-size:13px;font-weight:700;color:var(--c-mut);padding:12px 14px;border-bottom:1px solid var(--c-line);white-space:nowrap;position:sticky;top:0;background:var(--c-bg);z-index:1;height:1px}
+.csd-vt td{padding:12px 14px;border-bottom:1px solid var(--c-line);vertical-align:middle}
+.csd-vt tr:last-child td{border-bottom:none}
+.csd-vt td.b{white-space:nowrap;border-right:1px solid var(--c-line)}
+.csd-vt td.b b{display:flex;align-items:center;gap:8px;font-size:15px}
+.csd-vt td.b b i{width:8px;height:8px;border-radius:50%;flex:none}
+.csd-vt td.b small{display:block;font-size:13px;color:var(--c-mut);margin:2px 0 0 16px}
+.csd-vt td.p{white-space:nowrap;font-weight:600}
+.csd-vt td.n,.csd-vt th.n{text-align:right;width:56px}
+.csd-vt td.n{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.csd-vt tr.bt td{border-top:1px solid var(--c-dim)}
+.csd-vt tbody tr:first-child td{border-top:none}
+.csd-tg{display:inline-block;font-size:13px;line-height:1.6;padding:1px 10px;border-radius:99px;background:var(--c-sf);margin:2px 4px 2px 0;white-space:nowrap}
+.csd-tg i{font-style:normal;font-weight:800;margin-left:4px}
+.csd-tg.op{color:var(--c-red);background:rgba(214,32,58,.08)}
+.csd-tg.q{color:var(--c-gold);background:rgba(217,142,11,.1)}
+.csd-vr{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;min-height:0}
+.csd-vb{display:flex;flex-direction:column;gap:10px}
+.csd-vb>div{display:flex;align-items:center;gap:10px;font-size:14px}
+.csd-vb>div>span{flex:none;width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csd-vb>div>s{flex:1;height:10px;border-radius:99px;background:var(--c-bg);overflow:hidden;text-decoration:none}
+.csd-vb>div>s>u{display:block;height:100%;border-radius:99px;background:var(--c-fg)}
+.csd-vb>div>b{flex:none;width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.csd-vx{overflow:auto}
+.csd-vi{border:1px solid var(--c-line);border-left:3px solid var(--c-red);border-radius:10px;padding:14px 16px;background:var(--c-bg)}
 .csd-vi.q{border-left-color:var(--c-gold)}
-.csd-vi .m{font-size:12px;color:var(--c-mut);margin-bottom:6px}
-.csd-vi .m b{color:var(--c-fg);margin-right:6px}
-.csd-vi .h{font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:keep-all}
-.csd-vi+.csd-vi{margin-top:8px}
-@media(max-width:800px){.csd-g03,.csd-fill .csd-g03{grid-template-columns:1fr;grid-template-rows:auto;flex:none}.csd-vt td.p{white-space:normal}} /* 모바일: 칸 높이를 내용만큼, 표는 칸 안에서 가로 스크롤 */
+.csd-vi .m{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--c-mut);margin-bottom:8px}
+.csd-vi .m b{font-size:12px;font-weight:700;color:var(--c-red);background:rgba(214,32,58,.08);padding:1px 8px;border-radius:99px}
+.csd-vi.q .m b{color:var(--c-gold);background:rgba(217,142,11,.1)}
+.csd-vi .h{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:keep-all}
+.csd-vi+.csd-vi{margin-top:10px}
+@media(max-width:800px){.csd-g03,.csd-fill .csd-g03{grid-template-columns:1fr;grid-template-rows:auto;flex:none}.csd-vk{grid-template-columns:repeat(2,minmax(0,1fr))}.csd-vtw{flex:none}.csd-vt{height:auto}.csd-vt td.p{white-space:normal}} /* 모바일: 칸 높이를 내용만큼, 표는 칸 안에서 가로 스크롤 */
 .csd-br{display:grid;grid-template-columns:minmax(120px,36%) minmax(0,1fr) 44px 42px;align-items:center;gap:14px;padding:6px 0;font-size:16px}
 .csd-br .l{min-width:0}
 .csd-br .t{height:10px;background:var(--c-line);border-radius:5px;overflow:hidden}
@@ -4519,7 +4535,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-g03 .csd-card'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-vtw,.csd-vx'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5334,24 +5350,27 @@ function _cssMonVoc(csv,lo,hi){
 function _cssVocSlide(V){
   var e=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
   var cnt=function(l,key){var m={},o=[];l.forEach(function(v){[].concat(key(v)).forEach(function(k){if(!(k in m)){m[k]=0;o.push(k);}m[k]++;});});return o.map(function(k){return [k,m[k]];}).sort(function(a,b){return b[1]-a[1];});};
-  var cls=function(k){var n=k.replace(/[\s·]+/g,'');return n==='제로톡'?' zt':(n==='스냅리뷰'?' sr':(n==='운영프로세스'?' op':''));};
+  var nk=function(k){return String(k).replace(/[\s·]+/g,'');},cls=function(k){var n=nk(k);return n==='운영프로세스'?' op':(n==='상품품질'?' q':'');};
   var tags=function(l){return l.map(function(x){return '<span class="csd-tg'+cls(x[0])+'">'+e(x[0])+'<i>'+x[1]+'</i></span>';}).join('');};
-  var head='<div class="csd-head"><div><div class="csd-eb">03 · VOC</div><h2>브랜드 · 상품별 VOC</h2></div><div style="font-size:15px;color:var(--c-mut)">총 <b style="color:var(--c-fg);font-size:22px">'+V.length+'</b>건</div></div>';
+  var BC=typeof _cssBrandCol!=='undefined'?_cssBrandCol:{};
+  var head='<div class="csd-head"><div><div class="csd-eb">03 · VOC</div><h2>브랜드 · 상품별 VOC</h2></div></div>';
   if(!V.length)return '<div class="csd-slide csd-lt csd-fill">'+head+'<div class="csd-empty">이 기간에 VOC가 없습니다.</div></div>';
-  var sp=function(l){return l.map(function(x){return '<span>'+e(x[0])+'<i>'+x[1]+'</i></span>';}).join('');};
-  var sum='<div class="csd-vsum"><div><b>수집</b>'+sp(cnt(V,function(v){return v.e;}))+'</div><div><b>유형</b>'+sp(cnt(V,function(v){return v.t.length?v.t:['미기재'];}))+'</div><div><b>상세 유형 상위</b>'+sp(cnt(V,function(v){return v.ds;}).slice(0,4))+'</div></div>';
+  var tyOf=function(v){return v.t.length?v.t:['미기재'];},TY=cnt(V,tyOf).slice(0,3);
+  var kpi='<div class="csd-vk"><div><span>전체 VOC</span><b>'+V.length+'<small>건</small></b></div>'+TY.map(function(x){return '<div><span>'+e(x[0])+'</span><b'+(nk(x[0])==='운영프로세스'?' style="color:var(--c-red)"':'')+'>'+x[1]+'<small>건</small></b></div>';}).join('')+'</div>';
   var trs='';
   cnt(V,function(v){return v.b;}).forEach(function(b){var lb=V.filter(function(v){return v.b===b[0];}),ps=cnt(lb,function(v){return v.p;});
     ps.forEach(function(p,i){var l=lb.filter(function(v){return v.p===p[0];});
-      trs+='<tr'+(i?'':' class="bt"')+'>'+(i?'':'<td class="b" rowspan="'+ps.length+'">'+e(b[0])+'<br><span style="font-weight:400;color:var(--c-mut)">'+b[1]+'건</span></td>')
-        +'<td class="p">'+e(p[0])+'</td><td>'+tags(cnt(l,function(v){return v.e;}))+'</td><td>'+tags(cnt(l,function(v){return v.t.length?v.t:['미기재'];}))+'</td><td>'+tags(cnt(l,function(v){return v.ds;}))+'</td><td class="n">'+p[1]+'</td></tr>';});});
-  var X=V.filter(function(v){return v.x;});
-  var f=function(d){var p=d.split('-');return p[1]+'.'+p[2];};
-  var side=X.length?X.map(function(v){return '<div class="csd-vi'+(v.x==='q'?' q':'')+'"><div class="m"><b>'+(v.x==='q'?'상품 품질':'운영 · 프로세스')+'</b>'+f(v.d)+' · '+e(v.b)+' · '+e(v.p)+' · '+e(v.e)+'</div><div class="h">'+e(v.h||'(내용 없음)')+'</div></div>';}).join('')
-    :'<div style="font-size:13px;color:var(--c-mut)">이 기간에 운영 · 프로세스 / 상품 품질 VOC가 없습니다.</div>';
+      trs+='<tr'+(i?'':' class="bt"')+'>'+(i?'':'<td class="b" rowspan="'+ps.length+'"><b><i style="background:'+(BC[b[0]]||'var(--c-dim)')+'"></i>'+e(b[0])+'</b><small>'+b[1]+'건</small></td>')
+        +'<td class="p">'+e(p[0])+'</td><td>'+tags(cnt(l,tyOf))+'</td><td>'+tags(cnt(l,function(v){return v.ds;}))+'</td><td class="n">'+p[1]+'</td></tr>';});});
+  var D=cnt(V,function(v){return v.ds;}).slice(0,6),dm=D.length?D[0][1]:1;
+  var bars='<div class="csd-vb">'+D.map(function(x){var c=cls(x[0]);return '<div><span title="'+e(x[0])+'">'+e(x[0])+'</span><s><u style="width:'+(x[1]/dm*100)+'%'+(c?';background:var(--c-'+(c===' op'?'red':'gold')+')':'')+'"></u></s><b>'+x[1]+'</b></div>';}).join('')+'</div>';
+  var X=V.filter(function(v){return v.x;}),f=function(d){var p=d.split('-');return p[1]+'.'+p[2];};
+  var side=X.length?X.map(function(v){return '<div class="csd-vi'+(v.x==='q'?' q':'')+'"><div class="m"><b>'+(v.x==='q'?'상품 품질':'운영 · 프로세스')+'</b>'+f(v.d)+' · '+e(v.b)+' · '+e(v.p)+'</div><div class="h">'+e(v.h||'(내용 없음)')+'</div></div>';}).join('')
+    :'<div style="font-size:14px;color:var(--c-mut)">이 기간에 운영 · 프로세스 / 상품 품질 VOC가 없습니다.</div>';
   return '<div class="csd-slide csd-lt csd-fill">'+head
-    +'<div class="csd-grid csd-g03"><div class="csd-card">'+sum+'<table class="csd-vt"><thead><tr><th>브랜드</th><th>상품명</th><th>수집</th><th>유형</th><th>상세 유형</th><th style="text-align:right">건</th></tr></thead><tbody>'+trs+'</tbody></table></div>'
-    +'<div class="csd-card"><div class="csd-ch">운영 · 프로세스 / 상품 품질 내용 ('+X.length+'건)</div>'+side+'</div></div></div>';
+    +'<div class="csd-grid csd-g03"><div class="csd-card csd-l">'+kpi+'<div class="csd-vtw"><table class="csd-vt"><thead><tr><th>브랜드</th><th>상품명</th><th>유형</th><th>상세 유형</th><th class="n">건</th></tr></thead><tbody>'+trs+'</tbody></table></div></div>'
+    +'<div class="csd-vr"><div class="csd-card"><div class="csd-ch">상세 유형 TOP '+D.length+'</div>'+bars+'</div>'
+    +'<div class="csd-card csd-vx"><div class="csd-ch">운영 · 프로세스 / 상품 품질 ('+X.length+'건)</div>'+side+'</div></div></div></div>';
 }
 function _cssMonthLoad(box,y,m){
   var tok=++_cssWkTok;
