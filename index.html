@@ -445,6 +445,33 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-seg.dim{opacity:.38}
 .csd-seg.dim:hover{opacity:.7}
 .csd-g01{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 03 · VOC: 왼쪽 브랜드·상품별 표, 오른쪽 운영·프로세스 / 상품 품질 원문 */
+.csd-g03{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.csd-g03 .csd-card{overflow:auto;min-height:0}
+.csd-vsum{display:flex;gap:10px;flex-wrap:wrap}
+.csd-vsum>div{flex:1;min-width:150px;background:var(--c-bg);border:1px solid var(--c-line);border-radius:10px;padding:10px 14px}
+.csd-vsum b{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--c-mut);margin-bottom:6px}
+.csd-vsum span{display:inline-block;font-size:13px;margin:0 10px 2px 0;white-space:nowrap}
+.csd-vsum span i{font-style:normal;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+.csd-vt{width:100%;border-collapse:collapse;font-size:13px}
+.csd-vt th{text-align:left;font-size:12px;font-weight:700;color:var(--c-mut);padding:6px 8px;border-bottom:1px solid var(--c-line);white-space:nowrap;position:sticky;top:0;background:var(--c-sf)}
+.csd-vt td{padding:8px;border-bottom:1px solid var(--c-line);vertical-align:top}
+.csd-vt td.b{font-weight:700;white-space:nowrap}
+.csd-vt td.p{white-space:nowrap}
+.csd-vt td.n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.csd-vt tr.bt td{border-top:2px solid var(--c-dim)}
+.csd-tg{display:inline-block;font-size:12px;line-height:1.5;padding:1px 8px;border-radius:99px;background:var(--c-bg);border:1px solid var(--c-line);margin:0 4px 4px 0;white-space:nowrap}
+.csd-tg i{font-style:normal;font-weight:700;margin-left:3px}
+.csd-tg.zt{color:var(--c-blue);border-color:var(--c-blue)}
+.csd-tg.sr{color:var(--c-gold);border-color:var(--c-gold)}
+.csd-tg.op{color:var(--c-red);border-color:var(--c-red)}
+.csd-vi{border:1px solid var(--c-line);border-left:3px solid var(--c-red);border-radius:8px;padding:10px 12px;background:var(--c-bg)}
+.csd-vi.q{border-left-color:var(--c-gold)}
+.csd-vi .m{font-size:12px;color:var(--c-mut);margin-bottom:6px}
+.csd-vi .m b{color:var(--c-fg);margin-right:6px}
+.csd-vi .h{font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:keep-all}
+.csd-vi+.csd-vi{margin-top:8px}
+@media(max-width:800px){.csd-g03,.csd-fill .csd-g03{grid-template-columns:1fr;grid-template-rows:auto;flex:none}.csd-vt td.p{white-space:normal}} /* 모바일: 칸 높이를 내용만큼, 표는 칸 안에서 가로 스크롤 */
 .csd-br{display:grid;grid-template-columns:minmax(120px,36%) minmax(0,1fr) 44px 42px;align-items:center;gap:14px;padding:6px 0;font-size:16px}
 .csd-br .l{min-width:0}
 .csd-br .t{height:10px;background:var(--c-line);border-radius:5px;overflow:hidden}
@@ -4492,7 +4519,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-g03 .csd-card'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5228,6 +5255,7 @@ function _cssMonthRender(box,y,m,d){
   +'<div class="csd-grid csd-g02"><div class="csd-card csd-vcard"><div class="csd-rsum" id="csd-rsum"></div><div class="csd-vchart">'+vbars+'</div></div>'
   +'<div class="csd-card" id="csd-rp"></div><div class="csd-card" id="csd-rr"></div></div>'
   +'</div>');
+  if(d.voc)S.push(_cssVocSlide(d.voc));
   var dots=S.map(function(_,k){return '<i class="csd-dot'+(k?'':' on')+'"></i>'}).join('');
   box.innerHTML='<div class="csd"><div class="csd-vp" id="csd-vp">'+S.join('')+'<div class="csd-dots">'+dots+'</div></div></div>';
   _cssIdx=0;_cssBusy=false;
@@ -5286,10 +5314,50 @@ function _cssMonthData(y,m){
     return {rows:rows,rets:rets,orders:orders,weeks:weeks,lo:lo,hi:hi};
   });
 }
+// 한달 통합 03 · VOC: B 브랜드 / C 상품명 / E 수집(제로톡·스냅리뷰) / F 유형 / G 상세 유형 / H 내용. 날짜는 묶음 첫 줄(A열)에만 적힌다
+function _cssMonVoc(csv,lo,hi){
+  var out=[];if(!csv)return out;
+  var rows=_vocCSV(csv),H=null,hi2=-1,blk='';
+  for(var i=0;i<rows.length&&!H;i++){var t=rows[i].map(function(x){return String(x||'').trim();});if(t.indexOf('상세 유형')>=0||t.indexOf('상세유형')>=0){H={};t.forEach(function(x,k){if(x&&H[x]==null)H[x]=k;});hi2=i;}}
+  if(!H)return out;
+  var c=function(n,d){return H[n]!=null?H[n]:d;},cD=c('취합 날짜',c('날짜',0)),cB=c('브랜드',1),cP=c('상품명',2),cE=c('수집',4),cT=c('유형',5),cG=H['상세 유형']!=null?H['상세 유형']:c('상세유형',6),cH=c('내용',7);
+  for(var j=hi2+1;j<rows.length;j++){var r=rows[j],g=function(k){return String(r[k]||'').trim();};
+    var d=_cssWkDate(g(cD));if(d)blk=d;
+    var det=g(cG),ty=g(cT);if(!blk||!(det||ty)||blk<lo||blk>hi)continue;
+    var p=g(cP);if(!p||p==='-')p='상품 미지정';
+    var ds=det.split('/').map(function(x){return x.trim();}).filter(Boolean).map(function(x){var k=x.replace(/[\s·]+/g,'');return _vocKm[k]||(_vocKm[k]=x);});
+    var gk=det.replace(/[\s·]+/g,'');
+    out.push({d:blk,b:g(cB)||'브랜드 미지정',p:p,e:g(cE)||'미기재',t:ty.split(',').map(function(x){return x.trim();}).filter(Boolean),ds:ds.length?ds:['미기재'],h:g(cH),
+      x:gk==='운영프로세스'?'op':(gk==='상품품질'?'q':'')});}
+  return out;
+}
+function _cssVocSlide(V){
+  var e=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+  var cnt=function(l,key){var m={},o=[];l.forEach(function(v){[].concat(key(v)).forEach(function(k){if(!(k in m)){m[k]=0;o.push(k);}m[k]++;});});return o.map(function(k){return [k,m[k]];}).sort(function(a,b){return b[1]-a[1];});};
+  var cls=function(k){var n=k.replace(/[\s·]+/g,'');return n==='제로톡'?' zt':(n==='스냅리뷰'?' sr':(n==='운영프로세스'?' op':''));};
+  var tags=function(l){return l.map(function(x){return '<span class="csd-tg'+cls(x[0])+'">'+e(x[0])+'<i>'+x[1]+'</i></span>';}).join('');};
+  var head='<div class="csd-head"><div><div class="csd-eb">03 · VOC</div><h2>브랜드 · 상품별 VOC</h2></div><div style="font-size:15px;color:var(--c-mut)">총 <b style="color:var(--c-fg);font-size:22px">'+V.length+'</b>건</div></div>';
+  if(!V.length)return '<div class="csd-slide csd-lt csd-fill">'+head+'<div class="csd-empty">이 기간에 VOC가 없습니다.</div></div>';
+  var sp=function(l){return l.map(function(x){return '<span>'+e(x[0])+'<i>'+x[1]+'</i></span>';}).join('');};
+  var sum='<div class="csd-vsum"><div><b>수집</b>'+sp(cnt(V,function(v){return v.e;}))+'</div><div><b>유형</b>'+sp(cnt(V,function(v){return v.t.length?v.t:['미기재'];}))+'</div><div><b>상세 유형 상위</b>'+sp(cnt(V,function(v){return v.ds;}).slice(0,4))+'</div></div>';
+  var trs='';
+  cnt(V,function(v){return v.b;}).forEach(function(b){var lb=V.filter(function(v){return v.b===b[0];}),ps=cnt(lb,function(v){return v.p;});
+    ps.forEach(function(p,i){var l=lb.filter(function(v){return v.p===p[0];});
+      trs+='<tr'+(i?'':' class="bt"')+'>'+(i?'':'<td class="b" rowspan="'+ps.length+'">'+e(b[0])+'<br><span style="font-weight:400;color:var(--c-mut)">'+b[1]+'건</span></td>')
+        +'<td class="p">'+e(p[0])+'</td><td>'+tags(cnt(l,function(v){return v.e;}))+'</td><td>'+tags(cnt(l,function(v){return v.t.length?v.t:['미기재'];}))+'</td><td>'+tags(cnt(l,function(v){return v.ds;}))+'</td><td class="n">'+p[1]+'</td></tr>';});});
+  var X=V.filter(function(v){return v.x;});
+  var f=function(d){var p=d.split('-');return p[1]+'.'+p[2];};
+  var side=X.length?X.map(function(v){return '<div class="csd-vi'+(v.x==='q'?' q':'')+'"><div class="m"><b>'+(v.x==='q'?'상품 품질':'운영 · 프로세스')+'</b>'+f(v.d)+' · '+e(v.b)+' · '+e(v.p)+' · '+e(v.e)+'</div><div class="h">'+e(v.h||'(내용 없음)')+'</div></div>';}).join('')
+    :'<div style="font-size:13px;color:var(--c-mut)">이 기간에 운영 · 프로세스 / 상품 품질 VOC가 없습니다.</div>';
+  return '<div class="csd-slide csd-lt csd-fill">'+head
+    +'<div class="csd-grid csd-g03"><div class="csd-card">'+sum+'<table class="csd-vt"><thead><tr><th>브랜드</th><th>상품명</th><th>수집</th><th>유형</th><th>상세 유형</th><th style="text-align:right">건</th></tr></thead><tbody>'+trs+'</tbody></table></div>'
+    +'<div class="csd-card"><div class="csd-ch">운영 · 프로세스 / 상품 품질 내용 ('+X.length+'건)</div>'+side+'</div></div></div>';
+}
 function _cssMonthLoad(box,y,m){
   var tok=++_cssWkTok;
   box.innerHTML='<div class="csd-empty">불러오는 중…</div>';
-  _cssMonthData(y,m).then(function(o){
+  var vocP=_vocGetCsv(false).catch(function(){return '';}); // VOC 실패해도 요약은 표시
+  Promise.all([_cssMonthData(y,m),vocP]).then(function(a){var o=a[0];
     if(tok!==_cssWkTok)return;
     var rows=o.rows,rets=o.rets;
     if(!o.weeks.length){box.innerHTML='<div class="csd-empty">'+m+'월 주차 시트가 아직 연결되지 않았습니다.</div>';return;}
@@ -5297,6 +5365,7 @@ function _cssMonthLoad(box,y,m){
     var d=_cssMonthAgg(rows,rets,o.orders,o.weeks),ds=rows.concat(rets).map(function(r){return r.cd;}).filter(Boolean).sort();
     var f=function(s,full){var p=s.split('-');return (full?p[0]+'.':'')+p[1]+'.'+p[2];};
     d.range=f(ds[0]||o.lo,1)+' ~ '+f(ds[ds.length-1]||o.hi);
+    d.voc=_cssMonVoc(a[1],o.lo,o.hi);
     _cssMonthRender(box,y,m,d);
   }).catch(function(e){if(tok===_cssWkTok)box.innerHTML='<div class="csd-empty">시트를 불러오지 못했습니다 ('+e.message+'). 시트 공유 설정을 확인하세요.</div>';});
 }
