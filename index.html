@@ -958,6 +958,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
     <p>테라퓨젠 구글 계정으로 로그인 하세요.</p>
     <button type="button" id="lg-btn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Google로 로그인</button>
     <div id="lg-msg" role="status"></div>
+    <div id="lg-keep" style="font-size:12px;color:var(--muted);margin-top:16px"></div>
   </div>
 </div>
 <script>
@@ -965,6 +966,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
   // shortcut: 화면만 가리는 로그인이다. 소스·시트는 공개라 데이터 보호는 아님. 진짜 보호가 필요하면 비공개 호스팅으로 옮길 것
   var CID='355286319137-2cipbd76d4dd9159429q5cd7jbvkm8cd.apps.googleusercontent.com', DOMAIN='terafugen.com', KEY='cx-auth', DAYS=3;
   var gate=document.getElementById('login-gate'), msg=document.getElementById('lg-msg');
+  document.getElementById('lg-keep').textContent='로그인 정보는 '+DAYS+'일 동안 유지됩니다.';
   if(location.protocol==='file:'){gate.hidden=true;return;} // 내 PC 에서 파일로 열 때는 건너뜀
   try{var a=JSON.parse(localStorage.getItem(KEY)||'null');if(a&&a.exp>Date.now()&&a.exp<=Date.now()+DAYS*86400000&&/@terafugen\.com$/.test(a.email)){gate.hidden=true;return;}}catch(e){}
   function loadGsi(){return new Promise(function(ok,no){if(window.google&&google.accounts&&google.accounts.oauth2)return ok();var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=function(){no(new Error('구글 로그인 스크립트를 불러오지 못했습니다'));};document.head.appendChild(s);});}
