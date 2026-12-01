@@ -4551,7 +4551,10 @@ function _cssWkTabs(){ // 탭 이름 → gid. 실패하면 빈 표(직접 지정
     return map;}).catch(function(){_cssTabsP=null;return {};});
   return _cssTabsP;
 }
-function _cssWkGid(tabs,y,m,w){return _CSS_WEEK_GIDS[y+'-'+m+'-'+w]||tabs[String(y).slice(2)+'-'+String(m).padStart(2,'0')+'('+w+'주차)']||'';}
+// 2026-12 부터는 한 달에 탭 하나('26-12' 로 시작하는 이름). 주차 화면도 그 탭을 주차 기간으로 잘라 쓴다
+function _cssMonMode(y,m){return (+y)*12+(+m)>=2026*12+12;}
+function _cssMonGid(tabs,y,m){var p=String(y).slice(2)+'-'+String(m).padStart(2,'0');if(tabs[p])return tabs[p];for(var k in tabs)if(k.indexOf(p)===0)return tabs[k];return '';}
+function _cssWkGid(tabs,y,m,w){if(_cssMonMode(y,m))return _cssMonGid(tabs,y,m);return _CSS_WEEK_GIDS[y+'-'+m+'-'+w]||tabs[String(y).slice(2)+'-'+String(m).padStart(2,'0')+'('+w+'주차)']||'';}
 // 이전 주차(같은 달 w-1, 1주차면 전달 마지막 주차)
 function _cssWkPrev(y,m,w){if(w>1)return [+y,m,w-1];var py=m===1?+y-1:+y,pm=m===1?12:m-1;return [py,pm,_cssWkCount(py,pm)];}
 // 주간 합계(전주 대비 비교용)
@@ -5140,13 +5143,14 @@ function _cssWkFit(){
 }
 if(!window._wkFitB){window._wkFitB=1;window.addEventListener('resize',function(){_cssWkFit();});}
 function _cssWeekLoad(box,y,m,w){
-  var tok=++_cssWkTok,iso=_cssWkRange(y,m,+w);
+  var tok=++_cssWkTok,iso=_cssWkRange(y,m,+w),_same=false,_mon=_cssMonMode(y,m);
   box.innerHTML='<div class="csd-empty">불러오는 중…</div>';
   var getCsv=function(g){return g?fetch(_CSS_WEEK_SHEET+g+'&t='+Date.now()).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}):Promise.resolve('');};
   _cssWkTabs().then(function(tabs){
     if(tok!==_cssWkTok)return null;
     var gid=_cssWkGid(tabs,y,m,+w),pw=_cssWkPrev(y,m,+w),pgid=_cssWkGid(tabs,pw[0],pw[1],pw[2]);
-    if(!gid){box.innerHTML='<div class="csd-empty">'+m+'월 '+w+'주차 데이터는 아직 시트가 연결되지 않았습니다. 시트에 \''+String(y).slice(2)+'-'+String(m).padStart(2,'0')+'('+w+'주차)\' 탭을 만들면 자동으로 연결됩니다.</div>';return null;}
+    _same=(gid===pgid);
+    if(!gid){box.innerHTML='<div class="csd-empty">'+m+'월 '+w+'주차 데이터는 아직 시트가 연결되지 않았습니다. 시트에 \''+String(y).slice(2)+'-'+String(m).padStart(2,'0')+(_mon?'':'('+w+'주차)')+'\' 탭을 만들면 자동으로 연결됩니다.</div>';return null;}
     var vocP=fetch(_CSS_VOC_URL+'&t='+Date.now()).then(function(r){return r.ok?r.text():'';}).catch(function(){return '';}); // VOC 실패해도 요약은 표시
     var prevP=getCsv(pgid).catch(function(){return '';}); // 전주 실패해도 이번 주는 표시
     return getCsv(gid).then(function(t){return Promise.all([t,vocP,prevP]);});
@@ -5156,7 +5160,9 @@ function _cssWeekLoad(box,y,m,w){
     var t=tv[0],pw2=_cssWkPrev(y,m,+w);
     var wk=_cssWkIn(_cssWkRows(t),iso),pRaw=tv[2]?_cssWkRows(tv[2]):null;
     // 전주 탭에 적힌 금요일(이번 주 시작 전날) 건은 이번 주로 가져온다
-    if(pRaw&&iso){var fri=_cssWkFri(iso),isF=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(pRaw.rows.filter(isF));wk.retRows=wk.retRows.concat(pRaw.retRows.filter(isF));}
+    // 한 달 한 탭이면 전주도 같은 탭 → 금요일 건을 다시 붙이면 두 번 센다. 주문 표는 월 합계라 주간 취소율에는 쓰지 않는다
+    if(_mon){wk.orders=[];if(pRaw)pRaw.orders=[];}
+    if(pRaw&&iso&&!_same){var fri=_cssWkFri(iso),isF=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(pRaw.rows.filter(isF));wk.retRows=wk.retRows.concat(pRaw.retRows.filter(isF));}
     wk.voc=_cssWkVoc(tv[1],iso&&[_cssWkFri(iso),iso[1]]);
     if(!wk.rows.length){box.innerHTML='<div class="csd-empty">시트에 집계할 데이터가 없습니다.</div>';return;}
     // shortcut: 전주 비교값에는 전전주 탭에 적힌 전주 금요일 건이 빠진다. 비교가 어긋나면 전전주 탭도 받아 합칠 것
@@ -5231,7 +5237,7 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var brands=_cssCnt(rows,function(r){return r.brand;});
   var cancel={orders:ord,total:rows.length,paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
-    note:'주차별 시트('+weeks.join(' · ')+'주차) 합산. 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
+    note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
       return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l).map(function(x){return x.slice(0,3);}),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);})};})};
   var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);return a;});};
@@ -5249,12 +5255,13 @@ function _cssMonthData(y,m){
   var get=function(g){return g?fetch(_CSS_WEEK_SHEET+g+'&t='+Date.now()).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}):Promise.resolve('');};
   return _cssWkTabs().then(function(tabs){
     var pw=_cssWkPrev(y,m,1),gids=[_cssWkGid(tabs,pw[0],pw[1],pw[2])];
-    for(var w=1;w<=n;w++)gids.push(_cssWkGid(tabs,y,m,w));
+    if(_cssMonMode(y,m))gids.push(_cssMonGid(tabs,y,m)); // 한 달 한 탭
+    else for(var w=1;w<=n;w++)gids.push(_cssWkGid(tabs,y,m,w));
     return Promise.all(gids.map(function(g,i){return get(g).catch(function(e){if(!i)return '';throw e;});}));
   }).then(function(ts){
     var rows=[],rets=[],orders=[],weeks=[];
     ts.forEach(function(t,i){if(!t)return;var wk=_cssWkRows(t),f=function(r){return r.cd?(r.cd>=lo&&r.cd<=hi):i>0;};
-      if(i){weeks.push(i);orders=orders.concat(wk.orders);}
+      if(i){weeks.push(_cssMonMode(y,m)?'월간':i);orders=orders.concat(wk.orders);}
       rows=rows.concat(wk.rows.filter(f));rets=rets.concat(wk.retRows.filter(f));});
     return {rows:rows,rets:rets,orders:orders,weeks:weeks,lo:lo,hi:hi};
   });
@@ -5776,12 +5783,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS 가 넓은 표 
   function weekData(y,m,w){
     var iso=_cssWkRange(y,m,w);
     if(!iso)return Promise.reject(new Error(m+'월에는 '+w+'주차가 없습니다'));
-    return _cssWkTabs().then(function(tabs){var g=_cssWkGid(tabs,y,m,w),pw=_cssWkPrev(y,m,w),pg=_cssWkGid(tabs,pw[0],pw[1],pw[2]);
-      if(!g)throw new Error(m+'월 '+w+'주차 시트 탭이 아직 없습니다');
-      return Promise.all([csvOf(g),csvOf(pg).catch(function(){return '';})]);
+    var same=false,mon=_cssMonMode(y,m);
+    return _cssWkTabs().then(function(tabs){var g=_cssWkGid(tabs,y,m,w),pw=_cssWkPrev(y,m,w),pg=_cssWkGid(tabs,pw[0],pw[1],pw[2]);same=(g===pg);
+      if(!g)throw new Error(m+'월 '+(mon?'':w+'주차 ')+'시트 탭이 아직 없습니다');
+      return Promise.all([csvOf(g),same?'':csvOf(pg).catch(function(){return '';})]);
     }).then(function(t){var wk=_cssWkIn(_cssWkRows(t[0]),iso);
       if(t[1]){var p=_cssWkRows(t[1]),fri=_cssWkFri(iso),f=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(p.rows.filter(f));wk.retRows=wk.retRows.concat(p.retRows.filter(f));}
-      return {rows:wk.rows,rets:wk.retRows,orders:wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
+      return {rows:wk.rows,rets:wk.retRows,orders:mon?[]:wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
   }
   function load(p){
     if(p.kind==='week')return weekData(p.y,p.m,p.w);
