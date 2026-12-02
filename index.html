@@ -5033,6 +5033,7 @@ var _wkRKm={};
 function _wkRK(x){var t=String(x||'').split(' (')[0].trim()||'미기재',k=t.replace(/\s+/g,'');return _wkRKm[k]||(_wkRKm[k]=t);}
 function _wkList(rows,sel,title,psel,rsel){
   var f=sel?rows.filter(function(r){return r.cd===sel;}):rows;
+  if(window._wkPN)f=f.filter(function(r){return r.n1||r.n2||r.pno;}); // 상품명 · 상품번호 토글: 시트 J·K·L열이 모두 빈 행은 빼고 센다
   var lab=sel?(+sel.slice(5,7))+'/'+(+sel.slice(8)):'';
   var head='<div class="wk6-h">'+title+(lab?' · '+lab:'')+'</div>';
   if(!f.length)return head+'<div class="wk6-e">내역이 없습니다.</div>';
