@@ -312,6 +312,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .wk6-r,.wk6-hd{display:grid;grid-template-columns:var(--nm,minmax(90px,12%)) minmax(110px,1fr) 38px minmax(80px,120px) repeat(var(--n,5),var(--rw,minmax(44px,1fr))) var(--tail,);gap:2px 12px;font-size:12px;padding:4px 6px;margin:0 -6px;align-items:center;border-radius:6px}
 .wk6-r{cursor:pointer}
 .wk6-r .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 내역이 길면(상품명 · 상품번호 토글 등) 목록 안에서 스크롤. 길이 때문에 화면 맞춤이 페이지 전체를 줄이지 않게 */
+.wk6-b{max-height:380px;overflow-y:auto;margin:0 -6px;padding:0 6px}
 .wk6-r .rc.on b{background:#2b7de0;color:#fff;border-radius:6px;padding:1px 7px} /* 누른 사유 칸 */
 /* 상세 보기 '상품명 · 상품번호' 슬라이드 토글(날짜 위) */
 .wk-tr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
@@ -5052,10 +5054,10 @@ function _wkList(rows,sel,title,psel,rsel){
   var mx=list[0].c,st=' style="--n:'+cols.length+(cols.length<3?';--rw:minmax(56px,96px);--tail:1fr':'')+'"';
   if(window._wkPN)st=st.replace('style="','style="--nm:minmax(150px,34%);');
   var hd='<div class="wk6-hd"'+st+'><span>'+(window._wkPN?'상품명 · 상품번호':'제품')+'</span><span class="am">금액</span><span class="ct">건수</span><span class="gh">성별</span>'+cols.map(function(k){return '<span class="rh" data-tip="'+gtip(k,ct[k]||{m:0,f:0,u:0})+'">'+_rsEsc(k)+'</span>';}).join('')+'</div>';
-  return head+hd+list.map(function(o){
+  return head+hd+'<div class="wk6-b">'+list.map(function(o){
     var cells=cols.map(function(k){return '<span class="rc'+(o.rc[k]&&psel===o.p&&rsel===k?' on':'')+'"'+(o.rc[k]?' data-r="'+_rsEsc(k)+'" data-tip="'+gtip(k,o.rg[k])+'"':'')+'>'+(o.rc[k]?'<b>'+o.rc[k]+'</b>':'<i class="dash">-</i>')+'</span>';}).join('');
     return '<div class="wk6-r'+(psel===o.p?' sel':'')+'"'+st+' data-p="'+_rsEsc(o.p)+'"><span class="nm"'+(window._wkPN&&Object.keys(o.j).length?' data-tip="상품명 1: '+_rsEsc(Object.keys(o.j).join(' / '))+'"':'')+'>'+_rsEsc(o.p)+'</span><span class="am">'+_cssN(o.a)+'원</span><b>'+o.c+'건</b>'+_wkGenBar(o.gen,mx)+cells+'</div>';
-  }).join('')+'<div class="wk6-sp"></div>'+(psel&&rsel?_wkAgeText(f,psel,function(r){return colOf(_wkRK(r.reason))===rsel;},rsel):_wkAgeText(f,psel));
+  }).join('')+'</div><div class="wk6-sp"></div>'+(psel&&rsel?_wkAgeText(f,psel,function(r){return colOf(_wkRK(r.reason))===rsel;},rsel):_wkAgeText(f,psel));
 }
 function _wkPeriod(wk){var iso=wk.iso||[];return iso.length?_cssWkFri(iso).replace(/-/g,'.')+' – '+iso[1].slice(5).replace('-','.'):(wk.disp||'');}
 function _wkView(){var v=window._wkViewMode;if(!v){try{v=localStorage.getItem('cx-wk-view');}catch(e){}}return v==='one'?'one':'detail';}
@@ -5227,6 +5229,7 @@ if(!window._wkPnB){window._wkPnB=1;document.addEventListener('click',function(e)
   document.querySelectorAll('.wk-pn').forEach(function(x){x.setAttribute('aria-checked',window._wkPN?'true':'false');});
   window._wkPS={};
   [['c','wk-c-list','취소 내역'],['r','wk-r-list','반품 내역']].forEach(function(k){var bx=document.getElementById(k[1]);if(!bx)return;var B=(window._wkRowsK||{})[k[0]]||_wkBase(k[0]);bx.innerHTML=_wkList(B.rows,(window._wkSel||{})[k[0]]||'',k[2]+B.t,null);});
+  if(window._cssWkFit)_cssWkFit();
 });}
 if(!window._wkSwB){window._wkSwB=1;document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('.wk-sw button'):null;if(!b)return;
