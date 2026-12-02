@@ -488,6 +488,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-s4 .k{font-size:14px;font-weight:700;color:var(--c-mut)}
 .csd-s4 .v{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
 .csd-s4 .v small{font-size:16px;font-weight:600;color:var(--c-mut);margin-left:3px}
+.csd-s4 .a{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:-2px}
+.csd-s4 .a small{font-size:13px;font-weight:600;color:var(--c-mut);margin-left:2px}
 .csd-s4 .r{font-size:14px;color:var(--c-mut);line-height:1.6}
 .csd-s4 .r b{color:var(--c-fg)}
 .csd-s4 .csd-dl{font-style:normal;font-weight:700}
@@ -5382,7 +5384,7 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var paidOf=function(l){return l.filter(function(r){return _cssRsnG(r.reason)!==0;});};
   var paid=paidOf(rows),pc=function(i){return paid.length?Math.round(paid.filter(function(r){return _cssRsnG(r.reason)===i;}).length/paid.length*100):0;};
   var brands=_cssCnt(rows,function(r){return r.brand;});
-  var cancel={orders:ord,total:rows.length,paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
+  var cancel={orders:ord,total:rows.length,amt:sumA(rows),paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
     note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
@@ -5390,7 +5392,7 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);return a;});};
   var rsn=function(l){return _cssCnt(l,function(r){return _cssRsnTxt(r.reason);});};
   var rb=_cssCnt(rets,function(r){return r.brand;}),rp=prodOf(rets,1),plat=_cssCnt(rets,function(r){return r.plat;});
-  var ret={total:rets.length,ret:rets.length,exc:0,gift:0,brands:rb,prod:rp,reasons:rsn(rets),
+  var ret={total:rets.length,amt:sumA(rets),ret:rets.length,exc:0,gift:0,brands:rb,prod:rp,reasons:rsn(rets),
     byBrand:rb.map(function(b){var l=rets.filter(function(r){return r.brand===b[0];});
       return {n:b[0],t:l.length,ret:l.length,exc:0,gift:0,plat:_cssCnt(l.filter(function(r){return r.plat!=='미기재';}),function(r){return r.plat;}),prod:prodOf(l),reasons:rsn(l)};}),
     note:rp.length?'반품 상위: '+rp.slice(0,3).map(function(p){return p[0]+' '+p[1]+'건';}).join(' · ')+(plat.length?'. 플랫폼은 '+plat[0][0]+'이 가장 많음('+plat[0][1]+'건).':''):''};
@@ -5476,11 +5478,12 @@ function _cssSumFill(y,m,d){
     var cR=rate(c.total,c.orders),pcR=pc?rate(pc.total,pc.orders):null,rR=rate(rt(r),c.orders),prR=pr&&pc?rate(rt(pr),pc.orders):null;
     // 비율 줄: 이번 달 % + 전월 대비 %p + (전월 %, 전월 건→이번 건)
     var rl=function(cur,prev,pn,cn){return cur==null?'주문 수 입력 전':(cur*100).toFixed(2)+'% '+(prev==null?'<em class="csd-dl" style="color:var(--c-mut)">전월 없음</em>':_cssDl(cur,prev)+'<br><span>'+pm+' '+(prev*100).toFixed(2)+'% · '+_cssN(pn)+'건→'+_cssN(cn)+'건</span>');};
+    var am=function(cu,pv){if(cu==null)return '';return '<div class="a">'+_cssN(cu)+'<small>원</small>'+(pv!=null?' <span style="font-size:13px">'+dn(cu,pv).replace(/<\/span>$/,'원</span>')+'</span>':'')+'</div>';};
     var op=V.filter(function(v){return v.t.some(function(t){return t.replace(/[\s·]+/g,'')==='운영프로세스';});}).length;
     var kpi='<div class="csd-s4">'
       +'<div class="csd-card"><div class="k">총 주문</div><div class="v">'+_cssN(c.orders||0)+'<small>건</small></div><div class="r">'+(pc&&pc.orders?pm+' '+_cssN(pc.orders)+'건 · '+dn(c.orders,pc.orders)+'건':'전월 없음')+'</div></div>'
-      +'<div class="csd-card"><div class="k">주문 취소</div><div class="v">'+_cssN(c.total)+'<small>건</small></div><div class="r">취소율 <b>'+rl(cR,pcR,pc?pc.total:0,c.total)+'</b></div></div>'
-      +'<div class="csd-card"><div class="k">교환 · 반품</div><div class="v">'+_cssN(rt(r))+'<small>건</small></div><div class="r">반품율 <b>'+rl(rR,prR,pr?rt(pr):0,rt(r))+'</b></div></div>'
+      +'<div class="csd-card"><div class="k">주문 취소</div><div class="v">'+_cssN(c.total)+'<small>건</small></div>'+am(c.amt,pc?pc.amt:null)+'<div class="r">취소율 <b>'+rl(cR,pcR,pc?pc.total:0,c.total)+'</b></div></div>'
+      +'<div class="csd-card"><div class="k">교환 · 반품</div><div class="v">'+_cssN(rt(r))+'<small>건</small></div>'+am(r.amt,pr?pr.amt:null)+'<div class="r">반품율 <b>'+rl(rR,prR,pr?rt(pr):0,rt(r))+'</b></div></div>'
       +'<div class="csd-card"><div class="k">VOC</div><div class="v">'+V.length+'<small>건</small></div><div class="r">'+(PV?pm+' '+PV.length+'건 · '+dn(V.length,PV.length)+'건':'전월 VOC 없음')+'<br>운영 · 프로세스 <b>'+op+'건</b></div></div></div>';
     // 브랜드별 전월 대비 표
     var tb=function(cur,prev,ttl,foot){var ks=cur.map(function(x){return x[0];});(prev||[]).forEach(function(x){if(ks.indexOf(x[0])<0)ks.push(x[0]);});
