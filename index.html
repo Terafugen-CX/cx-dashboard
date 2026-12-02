@@ -458,6 +458,30 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-seg.dim{opacity:.38}
 .csd-seg.dim:hover{opacity:.7}
 .csd-g01{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 01 · 취소 + 교환반품 한 장: 위아래 두 칸, 각 칸은 가로로 길게 */
+.csd-g12{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px}
+.csd-g12>.csd-card{min-height:0;padding:20px 24px}
+.csd-sub{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.csd-r1{display:grid!important;grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr);gap:28px!important;align-items:stretch}
+.csd-r1d{display:flex;align-items:center;gap:22px}
+.csd-r1d .csd-donut-svg{width:clamp(170px,13vw,220px)}
+.csd-r1d .csd-line{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:2px;font-size:15px}
+.csd-r1 .csd-rs{justify-content:center;border-left:1px solid var(--c-line);padding-left:28px}
+.csd-r1 .csd-rs .csd-row{padding:4px 0;font-size:14px}
+.csd-r1 .csd-rs .csd-nm{width:clamp(130px,10vw,200px)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.csd-r1 .csd-rs .csd-cp{margin-right:10px!important}
+.csd-r1 #csd-detail .csd-hint{margin-top:4px}
+.csd-r1 #csd-detail{border-left:1px solid var(--c-line);padding-left:28px;gap:6px}
+.csd-r1 #csd-detail .csd-dh{font-size:22px}
+.csd-r1 #csd-detail .csd-br{padding:3px 0}
+.csd-fill .csd-g12 .csd-r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch;gap:28px}
+.csd-r2 .csd-vcard{display:flex;flex-direction:column;gap:8px;min-height:0;grid-row:auto}
+.csd-r2 .csd-vchart{min-height:0;padding-top:28px}
+.csd-r2s{display:flex;flex-direction:column;gap:12px;min-height:0;border-left:1px solid var(--c-line);padding-left:28px}
+.csd-r2s #csd-rp{flex:1;max-height:none;overflow-y:auto}
+.csd-r2s #csd-rr{flex:none;border-top:1px solid var(--c-line);padding-top:10px}
+.csd-ppi .csd-g12 #csd-rp,.csd-ppi .csd-g12 #csd-detail{overflow:visible!important}
+@media(max-width:900px){.csd-g12{grid-template-rows:auto;flex:none}.csd-r1,.csd-fill .csd-g12 .csd-r2{grid-template-columns:1fr}.csd-r1 .csd-rs,.csd-r1 #csd-detail,.csd-r2s{border-left:none;padding-left:0}.csd-r1d{flex-wrap:wrap}}
 /* 00 · 요약: 위 숫자 4칸, 아래 브랜드별 전월 대비 3칸 */
 .csd-s4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .csd-s4 .csd-card{gap:6px;padding:20px 22px}
@@ -4576,7 +4600,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,#csd-rp,#csd-rr,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5316,10 +5340,8 @@ function _cssMonthRender(box,y,m,d){
   S.push(_cssSumShell(y,m));
   var live=c.brands.filter(function(x){return x[1]>0}).map(function(x,i){return [x[0],x[1],_cssBrandCol[x[0]]||_cssPal[i]]});
   window._cssCur=c;window._cssSel=null;
-  S.push('<div class="csd-slide '+tones[ti++%2]+' csd-fill"><div class="csd-head"><div><div class="csd-eb">01 · 취소 현황</div><h2>브랜드별 주문 취소</h2></div></div>'
-  +'<div class="csd-grid csd-g01"><div class="csd-card csd-main">'+_cssLine(live,c.total)+'<div class="csd-mid">'+_cssDonut(live,c.total,'건','svg','취소율 '+_cssPct(c.total,c.orders))+'<div class="csd-rs" id="csd-rs"><div class="csd-ch">사유별</div>'+_cssRowsEx(c.reasons,c.total)+'</div></div></div>'
-  +'<div class="csd-card" id="csd-detail"></div></div>'
-  +'<p class="csd-note">'+c.note+'</p></div>');
+  var s01='<div class="csd-card csd-r1"><div class="csd-r1d">'+_cssDonut(live,c.total,'건','svg','취소율 '+_cssPct(c.total,c.orders))+_cssLine(live,c.total)+'</div>'
+  +'<div class="csd-rs" id="csd-rs"><div class="csd-ch">사유별</div>'+_cssRowsEx(c.reasons,c.total)+'</div><div class="csd-sub" id="csd-detail"></div></div>';
   var rmax=Math.max.apply(null,r.byBrand.map(function(x){return x.t}))||1;
   function _e(x){return String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;');}
   var vbars=r.byBrand.map(function(b){
@@ -5327,10 +5349,11 @@ function _cssMonthRender(box,y,m,d){
     return '<div class="csd-vcol"><div class="csd-vtrack"><div class="csd-vwrap" style="height:'+(b.t/rmax*86)+'%"><span class="csd-vval">'+b.t+'</span><div class="csd-vbar csd-vb" style="background:'+(_cssBrandCol[b.n]||'var(--c-dim)')+'" data-pickr="'+b.n+'" data-h="'+_e(tip)+'"></div></div></div><div class="csd-vl" data-pickr="'+b.n+'">'+b.n+'</div></div>';
   }).join('');
   window._cssCurR=r;window._cssSelR=null;
-  S.push('<div class="csd-slide '+tones[ti++%2]+' csd-fill"><div class="csd-head"><div><div class="csd-eb">02 · 교환 · 반품</div><h2>브랜드별 교환 · 반품</h2></div></div>'
-  +'<div class="csd-grid csd-g02"><div class="csd-card csd-vcard"><div class="csd-rsum" id="csd-rsum"></div><div class="csd-vchart">'+vbars+'</div></div>'
-  +'<div class="csd-card" id="csd-rp"></div><div class="csd-card" id="csd-rr"></div></div>'
-  +'</div>');
+  S.push('<div class="csd-slide '+tones[ti++%2]+' csd-fill"><div class="csd-head"><div><div class="csd-eb">01 · 취소 · 교환 · 반품</div><h2>브랜드별 주문 취소 · 교환 · 반품</h2></div></div>'
+  +'<div class="csd-g12">'+s01
+  +'<div class="csd-card csd-r2 csd-g02"><div class="csd-vcard"><div class="csd-rsum" id="csd-rsum"></div><div class="csd-vchart">'+vbars+'</div></div>'
+  +'<div class="csd-r2s"><div class="csd-sub" id="csd-rp"></div><div class="csd-sub" id="csd-rr"></div></div></div></div>'
+  +'<p class="csd-note">'+c.note+'</p></div>');
   if(d.voc)S.push(_cssVocSlide(d.voc));
   var dots=S.map(function(_,k){return '<i class="csd-dot'+(k?'':' on')+'"></i>'}).join('');
   box.innerHTML='<div class="csd"><div class="csd-vp" id="csd-vp">'+S.join('')+'<div class="csd-dots">'+dots+'</div></div></div>';
