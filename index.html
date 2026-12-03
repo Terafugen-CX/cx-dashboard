@@ -497,6 +497,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-pt2 tbody tr{cursor:pointer}
 .csd-pt2 tbody tr:hover td{background:rgba(0,0,0,.03)}
 .csd-pt2 tbody tr.sel td{background:var(--c-line)}
+.csd-pt2.pd th:nth-child(1){width:auto}.csd-pt2.pd th:nth-child(2),.csd-pt2.pd th:nth-child(3){width:52px;text-align:center}.csd-pt2.pd th:nth-child(4),.csd-pt2.pd th:nth-child(5){width:auto;text-align:right}
+.csd-pt2.pd tr>td:nth-child(2),.csd-pt2.pd tr>td:nth-child(3){text-align:center}.csd-pt2.pd tr>td:nth-child(4){text-align:right}
+.csd-pnh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.csd-pnm{display:flex;gap:4px;flex-shrink:0}
+.csd-pnm button{font:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--c-line);background:var(--c-sf);color:var(--c-mut);cursor:pointer}
+.csd-pnm button.on{background:var(--c-fg);border-color:var(--c-fg);color:var(--c-sf)}
+.csd-ptot{border-top:1px solid var(--c-line);font-weight:700}
 .csd-ppi .csd-pnw{overflow:visible}
 .csd-r2s{display:flex;flex-direction:column;gap:12px;min-height:0;border-left:1px solid var(--c-line);padding-left:28px}
 .csd-r2s #csd-rp{flex:1;max-height:none;overflow-y:auto}
@@ -4545,29 +4552,51 @@ function _cssShow(name){
   if(tn)tn.textContent=tv;
   document.querySelectorAll('#csd-vp .csd-seg').forEach(function(g){g.classList.toggle('dim',!!name&&g.getAttribute('data-l')!==name);});
   document.querySelectorAll('#csd-vp [data-pick]').forEach(function(g){g.classList.toggle('sel',g.getAttribute('data-pick')===name);});
-  var vc=document.querySelector('#csd-vp .csd-vchart'),pl=document.getElementById('csd-pnt');if(!vc||!pl)return;
+  var vc=document.querySelector('#csd-vp .csd-vchart'),pl=document.getElementById('csd-pnt'),sm=document.getElementById('csd-rsum');if(!vc||!pl)return;
   var R=window._cssCurR,rb=b&&R?R.byBrand.filter(function(x){return x.n===b.n;})[0]:null,cp=b&&b.pn,rp=rb&&rb.pn;
-  if(!(cp&&(cp.a.length||(rp&&rp.a.length)))){pl.hidden=true;vc.style.display='';return;} // 고정 데이터 달(10월)은 상품번호가 없어 막대 그대로
-  var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');},m={},ks=[];
-  var add=function(l,i){(l?l.a:[]).forEach(function(x){if(!m[x[0]]){m[x[0]]=[0,0,0,0];ks.push(x[0]);}m[x[0]][i]=x[1];m[x[0]][i+2]=(l.s&&l.s[x[0]])||0;});};add(cp,0);add(rp,1);
-  ks.sort(function(p,q){return (m[q][0]+m[q][1])-(m[p][0]+m[p][1]);});
-  var cx=cp?cp.x:0,rx=rp?rp.x:0;
-  pl.innerHTML='<div class="csd-ch">'+esc(b.n)+' 상품별 취소 · 반품</div><div class="csd-pnw"><table class="csd-pt2"><thead><tr><th>상품번호</th><th>상품명</th><th>취소</th><th>반품</th><th>취소 금액</th><th>반품 금액</th></tr></thead><tbody>'
-    +ks.map(function(k,i){var a=k.split(''),no=a[0].trim().replace(/[[\]]/g,''),nm=a[1]||'';return '<tr data-i="'+i+'"><td class="no">'+(no?esc(no):'-')+'</td><td class="nm" title="'+esc(nm)+'">'+esc(nm)+'</td><td>'+(m[k][0]||'-')+'</td><td class="r">'+(m[k][1]||'-')+'</td><td class="am">'+(m[k][2]?_cssN(m[k][2])+'원':'-')+'</td><td class="am">'+(m[k][3]?_cssN(m[k][3])+'원':'-')+'</td></tr>';}).join('')
-    +'</tbody></table></div>'+(cx||rx?'<div class="csd-hint">상품명 · 상품번호 미기재 취소 '+cx+'건 · 반품 '+rx+'건 제외</div>':'');
-  vc.style.display='none';pl.hidden=false;window._cssPnK=ks;window._cssPnB=b;
+  if(!(cp&&(cp.a.length||(rp&&rp.a.length)))){pl.hidden=true;vc.style.display='';if(sm)sm.style.display='';return;} // 고정 데이터 달(10월)은 상품번호가 없어 막대 그대로
+  window._cssPnB=b;window._cssPnRB=rb;window._cssPnI=null;
+  vc.style.display='none';if(sm)sm.style.display='none';pl.hidden=false;_cssPnRender();
 }
-// 상품 목록에서 행을 누르면 위 '취소 사유' 칸이 그 상품(상품번호 · 상품명)의 취소 사유로, 다시 누르면 브랜드 사유로
+// 원형 그래프에서 고른 브랜드의 상품 목록. '상품별로 보기' = I열 제품, '상품번호별로 보기' = L열 상품번호 + K열 상품명 2(없으면 J열)
+function _cssPnRender(){
+  var pl=document.getElementById('csd-pnt'),b=window._cssPnB,rb=window._cssPnRB;if(!pl||!b)return;
+  var SEP=String.fromCharCode(1),md=window._cssPnMd==='pd'?'pd':'no',m={},ks=[];
+  var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+  var put=function(k,i,n,a){if(!m[k]){m[k]=[0,0,0,0];ks.push(k);}m[k][i]=n;m[k][i+2]=a||0;};
+  if(md==='no'){
+    var add=function(l,i){(l?l.a:[]).forEach(function(x){put(x[0],i,x[1],l.s&&l.s[x[0]]);});};add(b.pn,0);add(rb&&rb.pn,1);
+  }else{
+    ((b.pd&&b.pd.a)||[]).forEach(function(x){put(x[0],0,x[1],b.pd.s[x[0]]);});
+    ((rb&&rb.prod)||[]).forEach(function(x){put(x[0],1,x[1],x[6]);});
+  }
+  ks.sort(function(p,q){return (m[q][0]+m[q][1])-(m[p][0]+m[p][1]);});
+  var cx=b.pn?b.pn.x:0,rx=rb&&rb.pn?rb.pn.x:0;
+  var hd=md==='no'?'<th>상품번호</th><th>상품명</th>':'<th colspan="2">제품</th>';
+  pl.innerHTML='<div class="csd-pnh"><div class="csd-ch">'+esc(b.n)+' 상품별 취소 · 반품</div><div class="csd-pnm">'
+    +'<button type="button" data-pnm="pd"'+(md==='pd'?' class="on"':'')+'>상품별로 보기</button><button type="button" data-pnm="no"'+(md==='no'?' class="on"':'')+'>상품번호별로 보기</button></div></div>'
+    +'<div class="csd-pnw"><table class="csd-pt2'+(md==='pd'?' pd':'')+'"><thead><tr>'+hd+'<th>취소</th><th>반품</th><th>취소 금액</th><th>반품 금액</th></tr></thead><tbody>'
+    +ks.map(function(k,i){var c1;
+      if(md==='no'){var a=k.split(SEP),no=a[0].trim().replace(/[[\]]/g,''),nm=a[1]||'';c1='<td class="no">'+(no?esc(no):'-')+'</td><td class="nm" title="'+esc(nm)+'">'+esc(nm)+'</td>';}
+      else c1='<td class="nm" colspan="2" title="'+esc(k)+'">'+esc(k)+'</td>';
+      return '<tr data-i="'+i+'">'+c1+'<td>'+(m[k][0]||'-')+'</td><td class="r">'+(m[k][1]||'-')+'</td><td class="am">'+(m[k][2]?_cssN(m[k][2])+'원':'-')+'</td><td class="am">'+(m[k][3]?_cssN(m[k][3])+'원':'-')+'</td></tr>';}).join('')
+    +'</tbody></table></div>'+(md==='no'&&(cx||rx)?'<div class="csd-hint">상품명 · 상품번호 미기재 취소 '+cx+'건 · 반품 '+rx+'건 제외</div>':'');
+  window._cssPnK=ks;
+}
+// 상품 목록에서 행을 누르면 위 '취소 사유' 칸이 그 상품의 취소 사유로, 다시 누르면 브랜드 사유로
 function _cssPnPick(i){
   var box=document.getElementById('csd-detail'),b=window._cssPnB,ks=window._cssPnK;if(!box||!b||!ks)return;
   window._cssPnI=(window._cssPnI===i)?null:i;
   document.querySelectorAll('#csd-pnt tr[data-i]').forEach(function(t){t.classList.toggle('sel',+t.getAttribute('data-i')===window._cssPnI);});
   if(window._cssPnI==null){if(window._cssDetB!=null)box.innerHTML=window._cssDetB;return;}
-  var k=ks[i],a=k.split(''),no=a[0].trim(),nm=a[1]||'',L=(b.pr&&b.pr[k])||[],t=L.reduce(function(s,x){return s+x[1];},0);
+  var SEP=String.fromCharCode(1),pd=window._cssPnMd==='pd',k=ks[i],a=k.split(SEP),no=pd?'':a[0].trim(),nm=pd?k:(a[1]||''),L=((pd?b.prr:b.pr)||{})[k]||[],t=L.reduce(function(s,x){return s+x[1];},0);
   var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
-  box.innerHTML='<div class="csd-dh">'+(no?esc(no)+' ':'')+'취소 사유 <small>'+t+'건</small></div><div class="csd-rate">'+esc(b.n)+' · '+esc(nm)+'</div>'+_cssTopBars(L.map(function(x){return [esc(x[0]),x[1]];}),t||1,_cssBrandCol[b.n]);
+  box.innerHTML='<div class="csd-dh">'+(no?esc(no)+' ':pd?esc(nm)+' ':'')+'취소 사유 <small>'+t+'건</small></div><div class="csd-rate">'+esc(b.n)+(pd?'':' · '+esc(nm))+'</div>'+_cssTopBars(L.map(function(x){return [esc(x[0]),x[1]];}),t||1,_cssBrandCol[b.n]);
 }
-if(!window._cssPnClk){window._cssPnClk=1;document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#csd-pnt tr[data-i]'):null;if(t)_cssPnPick(+t.getAttribute('data-i'));});}
+if(!window._cssPnClk){window._cssPnClk=1;document.addEventListener('click',function(e){
+  var bt=e.target&&e.target.closest?e.target.closest('#csd-pnt [data-pnm]'):null;
+  if(bt){window._cssPnMd=bt.getAttribute('data-pnm');window._cssPnI=null;var box=document.getElementById('csd-detail');if(box&&window._cssDetB!=null)box.innerHTML=window._cssDetB;_cssPnRender();return;}
+  var t=e.target&&e.target.closest?e.target.closest('#csd-pnt tr[data-i]'):null;if(t)_cssPnPick(+t.getAttribute('data-i'));});}
 function _cssPick(name){
   window._cssSel=(window._cssSel===name)?null:name;
   _cssShow(window._cssSel);
@@ -4584,8 +4613,14 @@ function _cssShowR(name){
   var b=name?r.byBrand.filter(function(x){return x.n===name})[0]:null;
   var prods=b?b.prod:r.prod,rs=b?b.reasons:r.reasons,tot=b?b.t:r.total,pre=b?b.n+' ':'';
   p.innerHTML='<div class="csd-ch">'+pre+'제품별 교환 · 반품</div>'+prods.map(function(x,i){
-    return '<div class="csd-row csd-prow'+(window._cssSelP===x[0]?' sel':'')+'" data-pickp="'+x[0]+'"><small style="margin:0;width:22px">'+(i<9?'0':'')+(i+1)+'</small><span><b>'+x[0]+'</b></span><em class="csd-pt"><i>반품 '+(x[2]<10?' ':'')+x[2]+'</i><s></s><i>교환 '+(x[3]<10?' ':'')+x[3]+'</i>'+(x[4]?'<s></s><i>반품 (사은품) '+x[4]+'</i>':'')+'</em><b>'+(x[6]!=null?_cssN(x[6]):'-')+' 원</b></div>';}).join('');
-  q.innerHTML='<div class="csd-ch">'+pre+'사유별</div>'+_cssRows(rs.map(function(x){return [x[0],x[1],_cssRc(x[0])]}),tot);
+    return '<div class="csd-row csd-prow'+(window._cssSelP===x[0]?' sel':'')+'" data-pickp="'+x[0]+'"><small style="margin:0;width:22px">'+(i<9?'0':'')+(i+1)+'</small><span><b>'+x[0]+'</b></span><em class="csd-pt"><i>반품 '+(x[2]<10?' ':'')+x[2]+'</i><s></s><i>교환 '+(x[3]<10?' ':'')+x[3]+'</i>'+(x[4]?'<s></s><i>반품 (사은품) '+x[4]+'</i>':'')+'</em><b>'+(x[6]!=null?_cssN(x[6]):'-')+' 원</b></div>';}).join('')
+    // 합계 줄: 반품 · 교환 · 금액 합
+    +(function(){var t=[0,0,0,0];prods.forEach(function(x){t[0]+=x[2]||0;t[1]+=x[3]||0;t[2]+=x[4]||0;t[3]+=x[6]||0;});
+      return '<div class="csd-row csd-ptot"><small style="margin:0;width:22px"></small><span><b>합계</b></span><em class="csd-pt"><i>반품 '+(t[0]<10?' ':'')+t[0]+'</i><s></s><i>교환 '+(t[1]<10?' ':'')+t[1]+'</i>'+(t[2]?'<s></s><i>반품 (사은품) '+t[2]+'</i>':'')+'</em><b>'+_cssN(t[3])+' 원</b></div>';})();
+  // 제품을 누르면 아래 사유별이 그 제품의 반품 사유로
+  var sp=window._cssSelP?prods.filter(function(x){return x[0]===window._cssSelP;})[0]:null;
+  if(sp&&sp[7])q.innerHTML='<div class="csd-ch">'+pre+sp[0]+' 사유별</div>'+_cssRows(sp[7].map(function(x){return [x[0],x[1],_cssRc(x[0])]}),sp[1]);
+  else q.innerHTML='<div class="csd-ch">'+pre+'사유별</div>'+_cssRows(rs.map(function(x){return [x[0],x[1],_cssRc(x[0])]}),tot);
   var sm=document.getElementById('csd-rsum');if(sm){var ex=b?b.exc:r.exc,rt=b?b.ret:r.ret;var gf=b?b.gift:r.gift;sm.innerHTML='<span>교환 <b style="color:var(--c-blue)">'+ex+'</b>건</span><span>반품 <b style="color:var(--c-red)">'+rt+'</b>건</span>'+(gf?'<span>반품 (사은품) <b style="color:var(--c-gold)">'+gf+'</b>건</span>':'');}
   document.querySelectorAll('#csd-vp .csd-vb').forEach(function(g){g.classList.toggle('dim',!!name&&g.getAttribute('data-pickr')!==name);});
   _cssDemoUpd();
@@ -5436,12 +5471,15 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var brands=_cssCnt(rows,function(r){return r.brand;});
   var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});var K=function(r){return (r.pno?'['+r.pno+'] ':'')+'\u0001'+(r.n2||r.n1||r.prod);},sm={};k.forEach(function(r){var q=K(r);sm[q]=(sm[q]||0)+r.amt;});return {a:_cssCnt(k,K),x:l.length-k.length,s:sm};};
   var prOf=function(l){var o={};l.forEach(function(r){if(!(r.n1||r.n2||r.pno))return;var k=(r.pno?'['+r.pno+'] ':'')+''+(r.n2||r.n1||r.prod);(o[k]=o[k]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=_cssCnt(o[k],function(r){return _cssRsnG(r.reason)===0?'입금 전 취소 (사유 미기재)':_cssRsnTxt(r.reason);});});return o;};
+  // I열 제품 기준: 건수 · 금액 합(pdOf), 제품별 취소 사유(rsBy)
+  var rsBy=function(l){var o={};l.forEach(function(r){(o[r.prod]=o[r.prod]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=_cssCnt(o[k],function(r){return _cssRsnG(r.reason)===0?'입금 전 취소 (사유 미기재)':_cssRsnTxt(r.reason);});});return o;};
+  var pdOf=function(l){var s={};l.forEach(function(r){s[r.prod]=(s[r.prod]||0)+r.amt;});return {a:_cssCnt(l,function(r){return r.prod;}),s:s};};
   var cancel={orders:ord,total:rows.length,amt:sumA(rows),paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
     note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
-      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l)};})};
-  var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);return a;});};
+      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l),pd:pdOf(l),prr:rsBy(l)};})};
+  var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);a[7]=rsn(s);return a;});}; // a[7]: 그 제품의 반품 사유
   var rsn=function(l){return _cssCnt(l,function(r){return _cssRsnTxt(r.reason);});};
   var rb=_cssCnt(rets,function(r){return r.brand;}),rp=prodOf(rets,1),plat=_cssCnt(rets,function(r){return r.plat;});
   var ret={total:rets.length,amt:sumA(rets),ret:rets.length,exc:0,gift:0,brands:rb,prod:rp,reasons:rsn(rets),
