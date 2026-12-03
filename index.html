@@ -474,10 +474,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-r1 #csd-detail{border-left:1px solid var(--c-line);padding-left:28px;gap:6px}
 .csd-r1 #csd-detail .csd-dh{font-size:22px}
 .csd-r1 #csd-detail .csd-br{padding:3px 0}
-.csd-pnl{max-height:180px;overflow-y:auto;min-height:0;padding-right:6px}
-.csd-pnl .csd-br{grid-template-columns:minmax(0,1fr) 70px 30px 34px;gap:10px}
-.csd-pnl .csd-br .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.csd-ppi .csd-pnl{max-height:none;overflow:visible}
 .csd-fill .csd-g12 .csd-r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch;gap:28px}
 .csd-r2 .csd-vcard{display:flex;flex-direction:column;gap:8px;min-height:0;grid-row:auto}
 .csd-r2 .csd-vchart{min-height:0;padding-top:28px}
@@ -652,6 +648,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-vbar:hover{opacity:.85}
 .csd-vval{position:absolute;bottom:100%;left:0;right:0;text-align:center;margin-bottom:6px;font-weight:800;font-size:19px}
 .csd-vl{text-align:center;font-size:16px;font-weight:600;padding-top:10px}
+.csd-vlp{font-size:12px;font-weight:500;line-height:1.35;min-width:0}
+.csd-vlp b{display:block;font-size:13px;font-weight:700}
+.csd-vlp span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;color:var(--c-mut)}
+.csd-vnx{align-self:center;font-size:13px;font-weight:600;color:var(--c-mut)}
 @media(max-width:900px){.csd-fill .csd-g02{grid-template-columns:1fr;grid-template-rows:auto}.csd-vcard{grid-row:auto}}
 #csd-detail .csd-row{padding:7px 0;font-size:16px}
 .csd-hint{margin-top:auto;font-size:14px;color:var(--c-mut)}
@@ -4510,13 +4510,7 @@ function _cssShow(name){
   var c=window._cssCur,box=document.getElementById('csd-detail'),rs=document.getElementById('csd-rs');if(!c||!box)return;
   var b=name?c.byBrand.filter(function(x){return x.n===name})[0]:null;
   if(rs)rs.innerHTML='<div class="csd-ch">'+(b?b.n+' 사유별':'사유별')+'</div>'+(b?_cssRowsEx(b.g,b.t):_cssRowsEx(c.reasons,c.total));
-  var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
-  if(b&&b.pn&&b.pn.a.length){
-    box.innerHTML='<div class="csd-dh">'+b.n+' 제품별 취소 <small>'+b.t+'건</small></div><div class="csd-rate">총 주문 '+_cssN(b.o)+'건 중 취소 '+b.t+'건 · 취소율 <b>'+_cssPct(b.t,b.o)+'</b></div>'
-      +'<div class="csd-pnl">'+_cssTopBars(b.pn.a.map(function(x){return [esc(x[0]),x[1]];}),b.t,_cssBrandCol[b.n])+'</div>'
-      +(b.pn.x?'<div class="csd-hint">상품명 · 상품번호 미기재 '+b.pn.x+'건 제외</div>':'');
-    box.querySelectorAll('.csd-pnl .l').forEach(function(l){l.title=l.textContent;}); // 긴 상품명은 마우스를 올리면 전체
-  }else if(b){
+  if(b){
     box.innerHTML='<div class="csd-dh">'+b.n+' 취소 사유 <small>'+b.p+'건</small></div><div class="csd-rate">총 주문 '+_cssN(b.o)+'건 중 취소 '+b.t+'건 · 취소율 <b>'+_cssPct(b.t,b.o)+'</b></div>'+_cssTopBars(b.d,b.p,_cssBrandCol[b.n]);
   }else{
     var m={};c.byBrand.forEach(function(x){x.d.forEach(function(r){m[r[0]]=(m[r[0]]||0)+r[1];});});
@@ -4551,6 +4545,15 @@ function _cssShowR(name){
   q.innerHTML='<div class="csd-ch">'+pre+'사유별</div>'+_cssRows(rs.map(function(x){return [x[0],x[1],_cssRc(x[0])]}),tot);
   var sm=document.getElementById('csd-rsum');if(sm){var ex=b?b.exc:r.exc,rt=b?b.ret:r.ret;var gf=b?b.gift:r.gift;sm.innerHTML='<span>교환 <b style="color:var(--c-blue)">'+ex+'</b>건</span><span>반품 <b style="color:var(--c-red)">'+rt+'</b>건</span>'+(gf?'<span>반품 (사은품) <b style="color:var(--c-gold)">'+gf+'</b>건</span>':'');}
   document.querySelectorAll('#csd-vp .csd-vb').forEach(function(g){g.classList.toggle('dim',!!name&&g.getAttribute('data-pickr')!==name);});
+  var vc=document.querySelector('#csd-vp .csd-vchart');
+  if(vc){if(vc._b==null)vc._b=vc.innerHTML;
+    if(b&&b.pn&&b.pn.a.length){
+      var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');},mx=b.pn.a[0][1]||1,col=_cssBrandCol[b.n]||'var(--c-dim)';
+      vc.innerHTML=b.pn.a.map(function(x){var k=x[0].split('\u0001'),no=k[0].trim(),nm=k[1]||'',full=(no?no+' ':'')+nm;
+        return '<div class="csd-vcol"><div class="csd-vtrack"><div class="csd-vwrap" style="height:'+(x[1]/mx*86)+'%"><span class="csd-vval">'+x[1]+'</span><div class="csd-vbar" style="background:'+col+'" data-pickr="'+esc(b.n)+'" data-h="'+esc('<b>'+esc(full)+'</b><span>'+b.n+' · 반품 '+x[1]+'건</span>')+'"></div></div></div>'
+          +'<div class="csd-vl csd-vlp" data-pickr="'+esc(b.n)+'" title="'+esc(full)+'">'+(no?'<b>'+esc(no)+'</b>':'')+'<span>'+esc(nm)+'</span></div></div>';}).join('');
+      if(sm)sm.innerHTML+='<span class="csd-vnx">'+b.n+(b.pn.x?' · 상품명 · 상품번호 미기재 '+b.pn.x+'건 제외':'')+'</span>';
+    }else if(vc.innerHTML!==vc._b)vc.innerHTML=vc._b;}
   _cssDemoUpd();
 }
 function _cssPickR(name){window._cssSelR=(window._cssSelR===name)?null:name;window._cssSelP=null;_cssShowR(window._cssSelR);}
@@ -4612,7 +4615,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('.csd-pnl,#csd-detail,#csd-rp,#csd-rr,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('#csd-detail,#csd-rp,#csd-rr,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5394,18 +5397,18 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var paidOf=function(l){return l.filter(function(r){return _cssRsnG(r.reason)!==0;});};
   var paid=paidOf(rows),pc=function(i){return paid.length?Math.round(paid.filter(function(r){return _cssRsnG(r.reason)===i;}).length/paid.length*100):0;};
   var brands=_cssCnt(rows,function(r){return r.brand;});
-  var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});return {a:_cssCnt(k,function(r){return (r.pno?'['+r.pno+'] ':'')+(r.n2||r.n1||r.prod);}),x:l.length-k.length};};
   var cancel={orders:ord,total:rows.length,amt:sumA(rows),paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
     note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
-      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l).map(function(x){return x.slice(0,3);}),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l)};})};
+      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l).map(function(x){return x.slice(0,3);}),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);})};})};
   var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);return a;});};
   var rsn=function(l){return _cssCnt(l,function(r){return _cssRsnTxt(r.reason);});};
+  var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});return {a:_cssCnt(k,function(r){return (r.pno?'['+r.pno+'] ':'')+'\u0001'+(r.n2||r.n1||r.prod);}),x:l.length-k.length};};
   var rb=_cssCnt(rets,function(r){return r.brand;}),rp=prodOf(rets,1),plat=_cssCnt(rets,function(r){return r.plat;});
   var ret={total:rets.length,amt:sumA(rets),ret:rets.length,exc:0,gift:0,brands:rb,prod:rp,reasons:rsn(rets),
     byBrand:rb.map(function(b){var l=rets.filter(function(r){return r.brand===b[0];});
-      return {n:b[0],t:l.length,ret:l.length,exc:0,gift:0,plat:_cssCnt(l.filter(function(r){return r.plat!=='미기재';}),function(r){return r.plat;}),prod:prodOf(l),reasons:rsn(l)};}),
+      return {n:b[0],t:l.length,ret:l.length,exc:0,gift:0,plat:_cssCnt(l.filter(function(r){return r.plat!=='미기재';}),function(r){return r.plat;}),prod:prodOf(l),reasons:rsn(l),pn:pnOf(l)};}),
     note:rp.length?'반품 상위: '+rp.slice(0,3).map(function(p){return p[0]+' '+p[1]+'건';}).join(' · ')+(plat.length?'. 플랫폼은 '+plat[0][0]+'이 가장 많음('+plat[0][1]+'건).':''):''};
   return {cancel:cancel,ret:ret,brandsTxt:brands.map(function(b){return b[0];}).join(' · ')};
 }
