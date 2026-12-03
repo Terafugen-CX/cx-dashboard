@@ -482,7 +482,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-pnw{flex:1;min-height:0;overflow-y:auto}
 .csd-pt2{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 .csd-pt2 th{position:sticky;top:0;background:var(--c-sf);font-size:12px;font-weight:700;color:var(--c-mut);text-align:right;padding:6px 8px;border-bottom:1px solid var(--c-line)}
-.csd-pt2 th:nth-child(1){width:76px;text-align:left}.csd-pt2 th:nth-child(2){text-align:left}.csd-pt2 th:nth-child(3),.csd-pt2 th:nth-child(4){width:56px}
+.csd-pt2 th:nth-child(1){width:70px;text-align:left}.csd-pt2 th:nth-child(2){width:42%;text-align:left}.csd-pt2 th:nth-child(3),.csd-pt2 th:nth-child(4){width:52px;text-align:center}
+.csd-pt2 tr>td:nth-child(3),.csd-pt2 tr>td:nth-child(4){text-align:center}
+.csd-pt2 td.am{font-weight:600;white-space:nowrap}
 .csd-pt2 td{padding:7px 8px;border-bottom:1px solid var(--c-line);text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .csd-pt2 td.no{text-align:left;color:var(--c-mut);font-weight:600}
 .csd-pt2 td.nm{text-align:left;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4539,11 +4541,11 @@ function _cssShow(name){
   var R=window._cssCurR,rb=b&&R?R.byBrand.filter(function(x){return x.n===b.n;})[0]:null,cp=b&&b.pn,rp=rb&&rb.pn;
   if(!(cp&&(cp.a.length||(rp&&rp.a.length)))){pl.hidden=true;vc.style.display='';return;} // 고정 데이터 달(10월)은 상품번호가 없어 막대 그대로
   var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');},m={},ks=[];
-  var add=function(l,i){(l?l.a:[]).forEach(function(x){if(!m[x[0]]){m[x[0]]=[0,0];ks.push(x[0]);}m[x[0]][i]=x[1];});};add(cp,0);add(rp,1);
+  var add=function(l,i){(l?l.a:[]).forEach(function(x){if(!m[x[0]]){m[x[0]]=[0,0,0,0];ks.push(x[0]);}m[x[0]][i]=x[1];m[x[0]][i+2]=(l.s&&l.s[x[0]])||0;});};add(cp,0);add(rp,1);
   ks.sort(function(p,q){return (m[q][0]+m[q][1])-(m[p][0]+m[p][1]);});
   var cx=cp?cp.x:0,rx=rp?rp.x:0;
-  pl.innerHTML='<div class="csd-ch">'+esc(b.n)+' 상품별 취소 · 반품</div><div class="csd-pnw"><table class="csd-pt2"><thead><tr><th>상품번호</th><th>상품명</th><th>취소</th><th>반품</th></tr></thead><tbody>'
-    +ks.map(function(k,i){var a=k.split(''),no=a[0].trim().replace(/[[\]]/g,''),nm=a[1]||'';return '<tr data-i="'+i+'"><td class="no">'+(no?esc(no):'-')+'</td><td class="nm" title="'+esc(nm)+'">'+esc(nm)+'</td><td>'+(m[k][0]||'-')+'</td><td class="r">'+(m[k][1]||'-')+'</td></tr>';}).join('')
+  pl.innerHTML='<div class="csd-ch">'+esc(b.n)+' 상품별 취소 · 반품</div><div class="csd-pnw"><table class="csd-pt2"><thead><tr><th>상품번호</th><th>상품명</th><th>취소</th><th>반품</th><th>취소 금액</th><th>반품 금액</th></tr></thead><tbody>'
+    +ks.map(function(k,i){var a=k.split(''),no=a[0].trim().replace(/[[\]]/g,''),nm=a[1]||'';return '<tr data-i="'+i+'"><td class="no">'+(no?esc(no):'-')+'</td><td class="nm" title="'+esc(nm)+'">'+esc(nm)+'</td><td>'+(m[k][0]||'-')+'</td><td class="r">'+(m[k][1]||'-')+'</td><td class="am">'+(m[k][2]?_cssN(m[k][2])+'원':'-')+'</td><td class="am">'+(m[k][3]?_cssN(m[k][3])+'원':'-')+'</td></tr>';}).join('')
     +'</tbody></table></div>'+(cx||rx?'<div class="csd-hint">상품명 · 상품번호 미기재 취소 '+cx+'건 · 반품 '+rx+'건 제외</div>':'');
   vc.style.display='none';pl.hidden=false;window._cssPnK=ks;window._cssPnB=b;
 }
@@ -5421,13 +5423,13 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var paidOf=function(l){return l.filter(function(r){return _cssRsnG(r.reason)!==0;});};
   var paid=paidOf(rows),pc=function(i){return paid.length?Math.round(paid.filter(function(r){return _cssRsnG(r.reason)===i;}).length/paid.length*100):0;};
   var brands=_cssCnt(rows,function(r){return r.brand;});
-  var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});return {a:_cssCnt(k,function(r){return (r.pno?'['+r.pno+'] ':'')+'\u0001'+(r.n2||r.n1||r.prod);}),x:l.length-k.length};};
+  var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});var K=function(r){return (r.pno?'['+r.pno+'] ':'')+'\u0001'+(r.n2||r.n1||r.prod);},sm={};k.forEach(function(r){var q=K(r);sm[q]=(sm[q]||0)+r.amt;});return {a:_cssCnt(k,K),x:l.length-k.length,s:sm};};
   var prOf=function(l){var o={};l.forEach(function(r){if(!(r.n1||r.n2||r.pno))return;var k=(r.pno?'['+r.pno+'] ':'')+''+(r.n2||r.n1||r.prod);(o[k]=o[k]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=_cssCnt(o[k],function(r){return _cssRsnG(r.reason)===0?'입금 전 취소 (사유 미기재)':_cssRsnTxt(r.reason);});});return o;};
   var cancel={orders:ord,total:rows.length,amt:sumA(rows),paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
     note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
-      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l).map(function(x){return x.slice(0,3);}),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l)};})};
+      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l)};})};
   var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);return a;});};
   var rsn=function(l){return _cssCnt(l,function(r){return _cssRsnTxt(r.reason);});};
   var rb=_cssCnt(rets,function(r){return r.brand;}),rp=prodOf(rets,1),plat=_cssCnt(rets,function(r){return r.plat;});
