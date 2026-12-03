@@ -4610,14 +4610,16 @@ function _cssPnPick(i){
   var box=document.getElementById('csd-detail'),b=window._cssPnB,ks=window._cssPnK;if(!box||!b||!ks)return;
   window._cssPnI=(window._cssPnI===i)?null:i;
   document.querySelectorAll('#csd-pnt tr[data-i]').forEach(function(t){t.classList.toggle('sel',+t.getAttribute('data-i')===window._cssPnI);});
-  if(window._cssPnI==null){if(window._cssDetB!=null)box.innerHTML=window._cssDetB;return;}
+  var rs=document.getElementById('csd-rs');
+  if(window._cssPnI==null){if(window._cssDetB!=null)box.innerHTML=window._cssDetB;if(rs)rs.innerHTML=_cssRowsEx(b.g,b.t);return;}
+  var G=((window._cssPnMd==='pd'?b.pg:b.pgn)||{})[ks[i]];if(rs&&G&&G.tot)rs.innerHTML=_cssRowsEx(G,G.tot[1]); // 나이 · 성별 표도 그 상품 기준으로
   var SEP=String.fromCharCode(1),pd=window._cssPnMd==='pd',k=ks[i],a=k.split(SEP),no=pd?'':a[0].trim(),nm=pd?k:(a[1]||''),L=((pd?b.prr:b.pr)||{})[k]||[],t=L.reduce(function(s,x){return s+x[1];},0);
   var esc=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');};
   box.innerHTML='<div class="csd-dh">'+(no?esc(no)+' ':pd?esc(nm)+' ':'')+'취소 사유 <small>'+t+'건</small></div><div class="csd-rate">'+esc(b.n)+(pd?'':' · '+esc(nm))+'</div>'+_cssTopBars(L.map(function(x){return [esc(x[0]),x[1]];}),t||1,_cssBrandCol[b.n]);
 }
 if(!window._cssPnClk){window._cssPnClk=1;document.addEventListener('click',function(e){
   var bt=e.target&&e.target.closest?e.target.closest('#csd-pnt [data-pnm]'):null;
-  if(bt){window._cssPnMd=bt.getAttribute('data-pnm');window._cssPnI=null;var box=document.getElementById('csd-detail');if(box&&window._cssDetB!=null)box.innerHTML=window._cssDetB;_cssPnRender();return;}
+  if(bt){window._cssPnMd=bt.getAttribute('data-pnm');window._cssPnI=null;var box=document.getElementById('csd-detail'),rs=document.getElementById('csd-rs');if(box&&window._cssDetB!=null)box.innerHTML=window._cssDetB;if(rs&&window._cssPnB&&window._cssPnB.g)rs.innerHTML=_cssRowsEx(window._cssPnB.g,window._cssPnB.t);_cssPnRender();return;}
   var t=e.target&&e.target.closest?e.target.closest('#csd-pnt tr[data-i]'):null;if(t)_cssPnPick(+t.getAttribute('data-i'));});}
 function _cssPick(name){
   window._cssSel=(window._cssSel===name)?null:name;
@@ -5485,7 +5487,8 @@ function _cssDist(l,k){var o=k==='age'?'gender':'age',g={};l.forEach(function(r)
   return Object.keys(g).map(function(v){return [v,g[v].length,g[v].reduce(function(s,r){return s+(r.amt||0);},0),k==='age'?_cssMF(g[v]):_cssModeN(g[v].map(function(r){return r[o];}))];})
     .sort(function(p,q){if(p[0]==='확인 불가')return 1;if(q[0]==='확인 불가')return -1;var a=parseInt(p[0]),b=parseInt(q[0]);return k==='age'&&!isNaN(a)&&!isNaN(b)?a-b:q[1]-p[1];});}
 function _cssMF(l){var m=0,f=0;l.forEach(function(r){var g=String(r.gender||'').trim();if(/^남/.test(g))m++;else if(/^여/.test(g))f++;});return '남 '+m+' · 여 '+f;}
-function _cssModeN(a){var m={},b='',n=0;a.forEach(function(v){if(!v||v==='확인 불가')return;m[v]=(m[v]||0)+1;if(m[v]>n){n=m[v];b=v;}});return b?b+' '+n+'명':'-';}
+// 가장 많은 값. 시트 성별 칸에 이름이 들어간 행 등(나이대 · 남/여가 아닌 값)은 제외
+function _cssModeN(a){var m={},b='',n=0;a.forEach(function(v){v=String(v||'').trim();if(!/^(\d+대|남|여)/.test(v))return;m[v]=(m[v]||0)+1;if(m[v]>n){n=m[v];b=v;}});return b?b+' '+n+'명':'-';}
 function _cssCnt(a,key){var m={},o=[];a.forEach(function(x){var k=key(x);if(!(k in m)){m[k]=0;o.push(k);}m[k]++;});return o.map(function(k){return [k,m[k]];}).sort(function(p,q){return q[1]-p[1];});}
 function _cssMonthAgg(rows,rets,orders,weeks){
   var sumA=function(l){return l.reduce(function(s,x){return s+x.amt;},0);};
@@ -5499,13 +5502,15 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var pnOf=function(l){var k=l.filter(function(r){return r.n1||r.n2||r.pno;});var K=function(r){return (r.pno?'['+r.pno+'] ':'')+'\u0001'+(r.n2||r.n1||r.prod);},sm={};k.forEach(function(r){var q=K(r);sm[q]=(sm[q]||0)+r.amt;});return {a:_cssCnt(k,K),x:l.length-k.length,s:sm};};
   var prOf=function(l){var o={};l.forEach(function(r){if(!(r.n1||r.n2||r.pno))return;var k=(r.pno?'['+r.pno+'] ':'')+''+(r.n2||r.n1||r.prod);(o[k]=o[k]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=_cssCnt(o[k],function(r){return _cssRsnG(r.reason)===0?'입금 전 취소 (사유 미기재)':_cssRsnTxt(r.reason);});});return o;};
   // I열 제품 기준: 건수 · 금액 합(pdOf), 제품별 취소 사유(rsBy)
+  // 제품(I열) · 상품번호+상품명별 사유 표(나이 · 성별 · 금액 포함). 상품 목록에서 행을 누르면 위 사유 표가 이걸로 바뀜
+  var grpBy=function(l,K){var o={};l.forEach(function(r){var k=K(r);if(k==null)return;(o[k]=o[k]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=grp(o[k]);});return o;},SP1=String.fromCharCode(1);
   var rsBy=function(l){var o={};l.forEach(function(r){(o[r.prod]=o[r.prod]||[]).push(r);});Object.keys(o).forEach(function(k){o[k]=_cssCnt(o[k],function(r){return _cssRsnG(r.reason)===0?'입금 전 취소 (사유 미기재)':_cssRsnTxt(r.reason);});});return o;};
   var pdOf=function(l){var s={};l.forEach(function(r){s[r.prod]=(s[r.prod]||0)+r.amt;});return {a:_cssCnt(l,function(r){return r.prod;}),s:s};};
   var cancel={orders:ord,total:rows.length,amt:sumA(rows),paid:paid.length,dep:rows.length-paid.length,pRe:pc(1),pSim:pc(2),ex:'',
     brands:brands,reasons:grp(rows),
     note:(weeks[0]==='월간'?'월간 시트 기준.':'주차별 시트('+weeks.join(' · ')+'주차) 합산.')+' 주차는 토~목, 금요일 접수 건은 다음 주차로 집계.<br>취소율 = 전체 취소 ÷ 시트 플랫폼 주문 표 합계(전 플랫폼).',
     byBrand:brands.map(function(b){var l=rows.filter(function(r){return r.brand===b[0];}),p=paidOf(l);
-      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l),pd:pdOf(l),prr:rsBy(l)};})};
+      return {n:b[0],o:bo[b[0]]||0,t:l.length,p:p.length,g:grp(l),d:_cssCnt(p,function(r){return _cssRsnTxt(r.reason);}),pn:pnOf(l),pr:prOf(l),pd:pdOf(l),prr:rsBy(l),pg:grpBy(l,function(r){return r.prod;}),pgn:grpBy(l,function(r){return r.n1||r.n2||r.pno?(r.pno?'['+r.pno+'] ':'')+SP1+(r.n2||r.n1||r.prod):null;})};})};
   var prodOf=function(l,wb){return _cssCnt(l,function(r){return r.prod;}).map(function(p){var s=l.filter(function(r){return r.prod===p[0];}),a=[p[0],p[1],p[1],0,0];if(wb)a.push(s[0].brand);a[6]=sumA(s);a[7]=rsn(s);return a;});}; // a[7]: 그 제품의 반품 사유
   var rsn=function(l){return _cssCnt(l,function(r){return _cssRsnTxt(r.reason);});};
   var rb=_cssCnt(rets,function(r){return r.brand;}),rp=prodOf(rets,1),plat=_cssCnt(rets,function(r){return r.plat;});
