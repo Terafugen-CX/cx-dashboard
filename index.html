@@ -829,7 +829,13 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 #voc-section-wrap .stock-section-hd{flex-wrap:wrap;row-gap:8px}
 /* VOC 표는 줄바꿈 없이 한 줄: VOC 칸이 오른쪽으로 늘어나고 재고·교환반품 칸은 줄어들지 않게 */
 #voc-content .voc-tb td{white-space:nowrap}
-#voc-content .voc-tb td.voc-c{text-align:left} /* VOC 내용 칸은 왼쪽 정렬 */
+#voc-content .voc-tb td.voc-c{text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere} /* VOC 내용 칸은 왼쪽 정렬, 길면 줄바꿈 */
+#voc-content .voc-tb{width:100%}
+#voc-content .voc-tb td.voc-c{min-width:6em}
+#voc-section-wrap{min-width:0;flex:1 1 560px} /* 재고 · 교환반품 옆 남은 폭에 맞춤, 560px 도 안 남으면 다음 줄로(화면 밖으로 안 넘어가게) */
+:has(> #voc-section-wrap){flex-wrap:wrap!important} /* 부모 인라인 nowrap 덮어씀 */
+#voc-content .voc-tb td:not(:last-child){white-space:normal;word-break:keep-all}
+#voc-content .voc-tb tr.voc-tot td{font-weight:700;border-top:2px solid var(--line)}
 #voc-content .voc-tb th:not(:last-child),#voc-content .voc-tb td:not(:last-child){border-right:1px solid var(--line)} /* 열 사이 세로 구분선(묶인 칸 포함) */
 #voc-content .voc-tb td.vl{border-bottom:none} /* 표 맨 아래까지 묶인 칸은 카드 테두리와 겹치지 않게 */
 #stock-section-wrap,#return-section-wrap{flex-shrink:0}
@@ -4866,14 +4872,14 @@ function _fetchVocData(force){
       var tg=pg.T[o.t];if(!tg){tg=pg.T[o.t]={C:{},CO:[]};pg.TO.push(o.t);}
       o.cs.forEach(function(c){var k=c.replace(/\s+/g,''),cg=tg.C[k];if(!cg){cg=tg.C[k]={n:c,c:0};tg.CO.push(k);}cg.c++;});});
     GO.sort(function(a,b){return (G[a].p==='-')-(G[b].p==='-');});
-    var trs='';
-    GO.forEach(function(pk,pi){var pg=G[pk],pn=pg.TO.reduce(function(s,t){return s+pg.T[t].CO.length;},0),first=true,lp=pi===GO.length-1,pv=lp?' class="vl"':'';
+    var trs='',tot=0;
+    GO.forEach(function(pk,pi){var pg=G[pk],pn=pg.TO.reduce(function(s,t){return s+pg.T[t].CO.length;},0),first=true,lp=false,pv=lp?' class="vl"':'';
       pg.TO.forEach(function(t,ti){var tg=pg.T[t],tv=lp&&ti===pg.TO.length-1?' class="vl"':'';tg.CO.sort(function(a,b){return tg.C[b].c-tg.C[a].c;});
         tg.CO.forEach(function(k,ci){var cg=tg.C[k];
-          trs+='<tr>'+(first?(bn?'':'<td rowspan="'+pn+'"'+pv+'>'+e(pg.b)+'</td>')+'<td rowspan="'+pn+'"'+pv+'>'+e(pg.p)+'</td>':'')+(ci?'':'<td rowspan="'+tg.CO.length+'"'+tv+'>'+e(t)+'</td>')+'<td class="voc-c">'+e(cg.n)+'</td><td>'+cg.c+'</td></tr>';
+          trs+='<tr>'+(first?(bn?'':'<td rowspan="'+pn+'"'+pv+'>'+e(pg.b)+'</td>')+'<td rowspan="'+pn+'"'+pv+'>'+e(pg.p)+'</td>':'')+(ci?'':'<td rowspan="'+tg.CO.length+'"'+tv+'>'+e(t)+'</td>')+'<td class="voc-c">'+e(cg.n)+'</td><td>'+cg.c+'</td></tr>';tot+=cg.c;
           first=false;});});});
     if(card)card.style.padding='0';box.style.padding='0';box.style.color='';box.style.fontSize='';
-    box.innerHTML='<table class="stock-table voc-tb"><thead><tr>'+(bn?'':'<th>브랜드</th>')+'<th>상품명</th><th>유형</th><th>내용</th><th>합</th></tr></thead><tbody>'+trs+'</tbody></table>';
+    box.innerHTML='<table class="stock-table voc-tb"><thead><tr>'+(bn?'':'<th>브랜드</th>')+'<th>상품명</th><th>유형</th><th>내용</th><th>합</th></tr></thead><tbody>'+trs+'<tr class="voc-tot"><td colspan="'+(bn?3:4)+'" class="vl">합계</td><td class="vl">'+tot+'</td></tr></tbody></table>'; // 맨 아래 합계 줄
   }).catch(function(err){if(tok===window._vocTok)ph('VOC 시트를 불러오지 못했습니다 ('+err.message+')');})
   .then(function(){if(qb){qb.disabled=false;qb.textContent='조회';}});
 }
