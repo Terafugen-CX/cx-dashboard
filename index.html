@@ -476,9 +476,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-r1 .csd-rs .csd-nm{width:clamp(130px,10vw,200px)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .csd-r1 .csd-rs .csd-cp{margin-right:10px!important}
 .csd-r1 .csd-rs [data-brk]{cursor:pointer}
-.csd-r1 .csd-rs.bko{overflow-y:auto;justify-content:flex-start}
-.csd-r1 .csd-rs.bko>.csd-row:first-child{position:sticky;top:0;background:var(--c-sf);z-index:1}
-.csd-r1 .csd-rs.bko .csd-rtot{position:sticky;bottom:0;background:var(--c-sf);z-index:1}
+.csd-r1 .csd-rs.bko{overflow:hidden;justify-content:flex-start}
+.csd-r1 .csd-rs.bko .csd-bk{flex:1 1 0;min-height:0;padding:0!important;align-items:center}
 .csd-r1 .csd-rs .csd-bkc{text-decoration:underline dotted;text-underline-offset:3px}
 .csd-r1 .csd-rs .csd-bkc.on{color:var(--c-blue)}
 .csd-r1 .csd-rs .csd-bkh{border-top:1px dashed var(--c-line);padding-top:8px;font-size:12px;font-weight:700;color:var(--c-mut)}
@@ -516,7 +515,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .csd-ppi .csd-pnw{overflow:visible}
 .csd-r2s{display:flex;flex-direction:column;gap:12px;min-height:0;border-left:1px solid var(--c-line);padding-left:28px}
 .csd-r2s #csd-rp{flex:1;max-height:none;overflow-y:auto}
-.csd-r2s #csd-rr{flex:none;border-top:1px solid var(--c-line);padding-top:10px}
+.csd-r2s #csd-rr{flex:0 1 auto;min-height:0;max-height:50%;overflow-y:auto;border-top:1px solid var(--c-line);padding-top:10px}
 .csd-ppi .csd-g12 #csd-rp,.csd-ppi .csd-g12 #csd-detail{overflow:visible!important}
 @media(max-width:900px){.csd-g12{grid-template-rows:auto;flex:none}.csd-r1,.csd-fill .csd-g12 .csd-r2{grid-template-columns:1fr}.csd-r1 .csd-rs,.csd-r1 #csd-detail,.csd-r2s{border-left:none;padding-left:0}.csd-r1d{flex-wrap:wrap}}
 /* 00 · 요약: 위 숫자 4칸, 아래 브랜드별 전월 대비 3칸 */
@@ -4495,16 +4494,16 @@ function _cssRowsEx(a,tot){
   var T=a.tot,bk=T&&T[6]?window._cssBrk:null,hs='font-style:normal;font-size:12px;font-weight:700';
   // 나이 · 성별 머리글/칸: 마우스를 올리면 '가장 많은 나이대/성별' 알림, 누르면 합계 위에 세분화(다시 누르면 닫힘). 세분화 자료가 없는 달(10월 고정 데이터)은 그대로
   var bh=function(k,t){return T&&T[6]?'<em class="csd-col csd-bkc'+(bk===k?' on':'')+'" data-brk="'+k+'" style="'+hs+'" title="눌러서 '+t+'별 세분화 보기">'+t+'</em>':'<em class="csd-col" style="'+hs+'">'+t+'</em>';};
-  var hc=function(v,k){return T&&T[6]&&v&&v!=='-'?'<em class="csd-col csd-ht" data-brk="'+k+'" data-h="<b>가장 많은 '+(k==='age'?'나이대':'성별')+'</b><span>'+v+'</span>">'+v+'</em>':'<em class="csd-col">'+(v||'-')+'</em>';};
-  var hd='<div class="csd-row" style="padding:3px 0 5px;border-bottom:1px solid var(--c-line)"><s style="opacity:0"></s><span class="csd-nm"></span><b class="csd-cn" style="font-size:12px;font-weight:700;color:var(--c-fg)">건수</b><small class="csd-cp" style="opacity:0">%</small>'+bh('age','나이')+bh('gender','성별')+'<em class="csd-col" style="'+hs+'">금액</em></div>';
+  var hc=function(v,k,sh){return T&&T[6]&&v&&v!=='-'?'<em class="csd-col csd-ht" data-brk="'+k+'" data-h="<b>가장 많은 '+(k==='age'?'나이대':'성별')+'</b><span>'+v+'</span>">'+(sh||v)+'</em>':'<em class="csd-col">'+(v||'-')+'</em>';};
+  var hd='<div class="csd-row" style="padding:3px 0 5px;border-bottom:1px solid var(--c-line)"><s style="opacity:0"></s><span class="csd-nm" style="font-size:12px;font-weight:700">'+(bk?(bk==='age'?'나이대별':'성별'):'')+'</span><b class="csd-cn" style="font-size:12px;font-weight:700;color:var(--c-fg)">건수</b><small class="csd-cp" style="opacity:0">%</small>'+bh('age','나이')+bh('gender','성별')+'<em class="csd-col" style="'+hs+'">금액</em></div>';
   var rows=a.map(function(x){return '<div class="csd-row"><s style="background:'+x[2]+'"></s><span class="csd-nm">'+x[0]+'</span><b class="csd-cn">'+x[1]+'</b><small class="csd-cp">'+Math.round(x[1]/tot*100)+'%</small>'+hc(x[3],'age')+hc(x[4],'gender')+'<em class="csd-col">'+(x[5]||'-')+'</em></div>'}).join('');
   // 합계 줄(기타 아래): 건수 · 가장 많은 나이대/성별 · 금액 합. 집계에 tot 가 없으면(10월 고정 데이터) 건수 · 금액만 더한다
   var n=T?T[1]:a.reduce(function(s,x){return s+x[1];},0),am=T?T[5]:a.reduce(function(s,x){return s+(+String(x[5]||'').replace(/[^0-9]/g,'')||0);},0);
-  // 세분화: 나이대별이면 성별 칸에 그 나이대의 가장 많은 성별, 성별별이면 나이 칸에 가장 많은 나이대
-  var br=bk?'<div class="csd-row csd-bkh"><s style="opacity:0"></s><span class="csd-nm">'+(bk==='age'?'나이대별':'성별')+' 세분화</span></div>'+(bk==='age'?T[6]:T[7]).map(function(x){
+  // 세분화(사유 줄 대신 그 자리에): 나이대별이면 성별 칸에 그 나이대의 남 · 여 수, 성별이면 나이 칸에 가장 많은 나이대
+  var br=bk?(bk==='age'?T[6]:T[7]).map(function(x){
     return '<div class="csd-row csd-bk"><s style="opacity:0"></s><span class="csd-nm">'+x[0]+'</span><b class="csd-cn">'+x[1]+'</b><small class="csd-cp">'+Math.round(x[1]/(n||1)*100)+'%</small><em class="csd-col">'+(bk==='age'?'':x[3])+'</em><em class="csd-col">'+(bk==='age'?x[3]:'')+'</em><em class="csd-col">'+(x[2]?_cssN(x[2])+'원':'-')+'</em></div>';}).join(''):'';
-  var ft='<div class="csd-row csd-rtot"><s style="opacity:0"></s><span class="csd-nm">합계</span><b class="csd-cn">'+n+'</b><small class="csd-cp"></small>'+hc(T?T[3]:'-','age')+hc(T?T[4]:'-','gender')+'<em class="csd-col">'+(am?_cssN(am)+'원':'-')+'</em></div>';
-  return hd+rows+br+ft;
+  var ft='<div class="csd-row csd-rtot"><s style="opacity:0"></s><span class="csd-nm">합계</span><b class="csd-cn">'+n+'</b><small class="csd-cp"></small>'+hc(T?T[3]:'-','age',T&&T[8]!=null?T[8]+'명':'')+hc(T?T[4]:'-','gender',T&&T[9])+'<em class="csd-col">'+(am?_cssN(am)+'원':'-')+'</em></div>';
+  return hd+(bk?br:rows)+ft; // 합계: 나이대가 적힌 인원 · 남/여 수 (마우스 올리면 가장 많은 나이대/성별)
 }
 function _cssDrows(a,tot){return a.map(function(x){return '<div class="csd-row"><span>'+x[0]+'</span><b>'+x[1]+'</b><small>'+Math.round(x[1]/tot*100)+'%</small></div>'}).join('');}
 var _cssBrandCol={'테라퓨젠':'#2b7de0','프로즌랩':'#f4808f','덴티플라':'#7ec8f0','파미코젠':'#b79cf0','메디그로우':'#f6d36b'};
@@ -4545,9 +4544,9 @@ if(!window._cssTip){window._cssTip=1;
 if(!window._cssBrkClk){window._cssBrkClk=1;document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#csd-rs [data-brk]'):null,rs=document.getElementById('csd-rs');if(!t||!rs||!window._cssRsA)return;
   var k=t.getAttribute('data-brk');if(!window._cssBrk)window._cssRsH=rs.offsetHeight;window._cssBrk=window._cssBrk===k?null:k;
-  // 세분화를 열어도 칸 높이는 그대로: 안에서 스크롤(머리글 · 합계는 고정)
-  rs.classList.toggle('bko',!!window._cssBrk);rs.style.maxHeight=window._cssBrk?window._cssRsH+'px':'';
-  rs.innerHTML=_cssRowsEx(window._cssRsA[0],window._cssRsA[1]);if(window._cssBrk){var h=rs.querySelector('.csd-bkh');if(h)rs.scrollTop=h.offsetTop-rs.offsetTop-40;}});}
+  // 세분화는 사유 줄 자리를 바꿔 보여줌. 칸 높이는 그대로, 줄이 많으면 줄 간격을 좁혀 스크롤 없이
+  rs.classList.toggle('bko',!!window._cssBrk);rs.style.height=window._cssBrk?window._cssRsH+'px':'';
+  rs.innerHTML=_cssRowsEx(window._cssRsA[0],window._cssRsA[1]);});}
 function _cssBarRows(a,tot,col){
   var mx=Math.max.apply(null,a.map(function(x){return x[1]}))||1;
   return a.map(function(x){return '<div class="csd-br"><span class="l">'+x[0]+'</span><div class="t"><u style="width:'+(x[1]/mx*100)+'%;background:'+(x[2]||col)+'"></u></div><b>'+x[1]+'</b><small>'+Math.round(x[1]/tot*100)+'%</small></div>'}).join('');
@@ -4707,7 +4706,7 @@ function _cssBind(vp){
   vp.addEventListener('wheel',function(e){
     var s=vp.querySelectorAll('.csd-slide')[_cssIdx];
     var dir=e.deltaY>0?1:-1;
-    var inner=e.target&&e.target.closest?e.target.closest('.csd-pnw,#csd-rs.bko,#csd-detail,#csd-rp,#csd-rr,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
+    var inner=e.target&&e.target.closest?e.target.closest('.csd-pnw,#csd-detail,#csd-rp,#csd-rr,.csd-g02 .csd-card,.csd-vtw,.csd-vx,.csd-s3 .csd-card'):null;
     if(inner&&inner.scrollHeight>inner.clientHeight+2){var iEnd=inner.scrollTop+inner.clientHeight>=inner.scrollHeight-2,iTop=inner.scrollTop<=0;if((dir>0&&!iEnd)||(dir<0&&!iTop))return;}
     if(s&&s.scrollHeight>s.clientHeight+2){
       var atEnd=s.scrollTop+s.clientHeight>=s.scrollHeight-2,atTop=s.scrollTop<=0;
@@ -5483,8 +5482,9 @@ function _cssMode(a){var m={},b='',n=0;a.forEach(function(v){if(!v||v==='확인 
 // 가장 많은 값 + 그 인원: '60대 45명'
 // 나이대 · 성별 세분화: [값, 건수, 금액 합, 그 묶음의 가장 많은 다른 쪽(나이면 성별, 성별이면 나이대)]. 나이대는 어린 순, '확인 불가'는 맨 아래
 function _cssDist(l,k){var o=k==='age'?'gender':'age',g={};l.forEach(function(r){var v=String(r[k]||'').trim();if(!(k==='age'?/^\d+대/.test(v):/^(남|여)/.test(v)))v='확인 불가';(g[v]=g[v]||[]).push(r);}); // 시트 성별 칸에 이름이 들어간 행 등은 '확인 불가'로
-  return Object.keys(g).map(function(v){return [v,g[v].length,g[v].reduce(function(s,r){return s+(r.amt||0);},0),_cssModeN(g[v].map(function(r){return r[o];}))];})
+  return Object.keys(g).map(function(v){return [v,g[v].length,g[v].reduce(function(s,r){return s+(r.amt||0);},0),k==='age'?_cssMF(g[v]):_cssModeN(g[v].map(function(r){return r[o];}))];})
     .sort(function(p,q){if(p[0]==='확인 불가')return 1;if(q[0]==='확인 불가')return -1;var a=parseInt(p[0]),b=parseInt(q[0]);return k==='age'&&!isNaN(a)&&!isNaN(b)?a-b:q[1]-p[1];});}
+function _cssMF(l){var m=0,f=0;l.forEach(function(r){var g=String(r.gender||'').trim();if(/^남/.test(g))m++;else if(/^여/.test(g))f++;});return '남 '+m+' · 여 '+f;}
 function _cssModeN(a){var m={},b='',n=0;a.forEach(function(v){if(!v||v==='확인 불가')return;m[v]=(m[v]||0)+1;if(m[v]>n){n=m[v];b=v;}});return b?b+' '+n+'명':'-';}
 function _cssCnt(a,key){var m={},o=[];a.forEach(function(x){var k=key(x);if(!(k in m)){m[k]=0;o.push(k);}m[k]++;});return o.map(function(k){return [k,m[k]];}).sort(function(p,q){return q[1]-p[1];});}
 function _cssMonthAgg(rows,rets,orders,weeks){
@@ -5492,7 +5492,7 @@ function _cssMonthAgg(rows,rets,orders,weeks){
   var ord=orders.reduce(function(s,o){return s+o.n;},0),bo={};
   orders.forEach(function(o){if(!(o.mates&&o.mates.length))bo[o.brand]=(bo[o.brand]||0)+o.n;});
   var grp=function(l){var o=_CSS_RG.map(function(g,i){var s=l.filter(function(r){return _cssRsnG(r.reason)===i;});return [g[0],s.length,g[1],_cssModeN(s.map(function(r){return r.age;})),_cssModeN(s.map(function(r){return r.gender;})),s.length?_cssN(sumA(s))+'원':'-'];}).filter(function(x){return x[1];});
-    o.tot=['합계',l.length,'',_cssModeN(l.map(function(r){return r.age;})),_cssModeN(l.map(function(r){return r.gender;})),sumA(l),_cssDist(l,'age'),_cssDist(l,'gender')];return o;};
+    o.tot=['합계',l.length,'',_cssModeN(l.map(function(r){return r.age;})),_cssModeN(l.map(function(r){return r.gender;})),sumA(l),_cssDist(l,'age'),_cssDist(l,'gender'),l.filter(function(r){return /^\d+대/.test(String(r.age||'').trim());}).length,_cssMF(l)];return o;};
   var paidOf=function(l){return l.filter(function(r){return _cssRsnG(r.reason)!==0;});};
   var paid=paidOf(rows),pc=function(i){return paid.length?Math.round(paid.filter(function(r){return _cssRsnG(r.reason)===i;}).length/paid.length*100):0;};
   var brands=_cssCnt(rows,function(r){return r.brand;});
@@ -5623,13 +5623,19 @@ function _cssSumFill(y,m,d){
     el.innerHTML='<div class="csd-head"><div><div class="csd-eb">00 · 요약</div><h2>'+m+'월 한눈에 보기</h2></div><div style="font-size:14px;color:var(--c-mut)">증감은 '+pm+' 대비 · <span class="csd-up">▲ 증가</span> <span class="csd-dn">▼ 감소</span></div></div>'+kpi+body;
   });
 }
-function _cssMonthLoad(box,y,m){
+// 교환/반품 시트(월별 탭)의 주문번호(B열) → 사유(H열, 비면 신형식 I열 비고). 탭이 없거나 실패하면 null
+function _cssRetRsn(y,m){var ym=+y*100+ +m,g=_RETURN_MONTH_GIDS[ym];if(!g)return Promise.resolve(null);
+  return fetch(_RETURN_SHEET_BASE+g).then(function(r){return r.ok?r.text():'';}).then(function(t){var M={},nf=ym>=_RETURN_NEW_FMT_FROM;
+    _parseCSV(t).slice(1).forEach(function(r){var o=String(r[1]||'').trim(),s=String(r[7]||'').trim()||(nf?String(r[8]||'').trim():'');if(o&&s&&!M[o])M[o]=s;});return M;}).catch(function(){return null;});}
+function _cssMonthLoad(box,y,m){window._cssBrk=null;
   var tok=++_cssWkTok;
   box.innerHTML='<div class="csd-empty">불러오는 중…</div>';
   var vocP=_vocGetCsv(false).catch(function(){return '';}); // VOC 실패해도 요약은 표시
-  Promise.all([_cssMonthData(y,m),vocP]).then(function(a){var o=a[0];
+  Promise.all([_cssMonthData(y,m),vocP,_cssRetRsn(y,m)]).then(function(a){var o=a[0];
     if(tok!==_cssWkTok)return;
     var rows=o.rows,rets=o.rets;
+    // 주차 시트 반품 사유는 거의 '단순 변심'뿐: 교환/반품 시트(H열 사유)에 같은 주문번호가 있으면 그 상세 사유로
+    if(a[2])rets.forEach(function(r){if(a[2][r.ord])r.reason=a[2][r.ord];});
     if(!o.weeks.length){box.innerHTML='<div class="csd-empty">'+m+'월 주차 시트가 아직 연결되지 않았습니다.</div>';return;}
     if(!rows.length&&!rets.length){box.innerHTML='<div class="csd-empty">시트에 집계할 데이터가 없습니다.</div>';return;}
     var d=_cssMonthAgg(rows,rets,o.orders,o.weeks),ds=rows.concat(rets).map(function(r){return r.cd;}).filter(Boolean).sort();
