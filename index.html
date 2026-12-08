@@ -5996,7 +5996,7 @@ var _botSt={server:'',log:''},_botBusy={};
 function _botPill(key,state,text){var e=document.getElementById('bot-st-'+key);if(!e)return;_botSt[key]=state;var c=state==='on'?'#1a9e5a':state==='off'||state==='nosync'?'#d6203a':'var(--muted)';e.innerHTML='<span style="color:'+c+'">●</span> '+text;e.style.cursor=state==='off'?'pointer':'default';e.style.borderColor=state==='off'?'#d6203a':'';}
 function botStatusCheck(){
   if(!document.getElementById('bot-status'))return;
-  if(!_botBusy.server)fetch('https://cs-bot.terafugen-cs.workers.dev/?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
+  if(!_botBusy.server)fetch('https://cs-bot-six.vercel.app/?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
     var ok=d&&d.knowledge&&d.knowledge.ok;
     _botPill('server',ok?'on':'off',ok?('봇 서버 켜짐'+(d.in_hours===false?' · 운영 시간 외':d.in_hours?' · 응대 중':'')):'봇 서버 이상 · 눌러서 복구');
   }).catch(function(){_botPill('server','off','봇 서버 꺼짐 · 눌러서 복구');});
