@@ -6024,13 +6024,24 @@ function botRateLoad(){
   var B=[['dentipla','덴티플라'],['medigrow','메디그로우'],['cellofit','셀로핏'],['pamicogen','파미코젠'],['frozenlab','프로즌랩']];
   fetch('http://localhost:3355/cs-bot/stats?days=7').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error);
-    var cell=function(s){if(!s||!s.rooms)return '<td style="color:var(--muted)">-</td>';var p=Math.round(s.auto/s.rooms*100);return '<td><b style="color:'+(p>=80?'#1a9e5a':p>=50?'#c98a00':'#d6203a')+'">'+p+'%</b> <span style="color:var(--muted)">'+s.auto+'/'+s.rooms+'</span></td>';};
+    window._botRate=d.days;
+    var cell=function(s,di,b){if(!s||!s.rooms)return '<td style="color:var(--muted)">-</td>';var p=Math.round(s.auto/s.rooms*100);return '<td><span class="bot-link" style="display:inline;padding:0;border:0;background:none;cursor:pointer" title="눌러서 상담방 링크 보기" onclick="botRateList('+di+',\''+b+'\')"><b style="color:'+(p>=80?'#1a9e5a':p>=50?'#c98a00':'#d6203a')+'">'+p+'%</b> <span style="color:var(--muted)">'+s.auto+'/'+s.rooms+'</span></span></td>';};
     var sum={rooms:0,auto:0},h='<div class="bot-scroll"><table class="stock-table"><thead><tr><th>날짜</th><th>전체</th>'+B.map(function(b){return '<th>'+b[1]+'</th>';}).join('')+'</tr></thead><tbody>';
-    d.days.forEach(function(x){var t={rooms:0,auto:0};Object.keys(x.brands).forEach(function(k){t.rooms+=x.brands[k].rooms;t.auto+=x.brands[k].auto;});sum.rooms+=t.rooms;sum.auto+=t.auto;
-      h+='<tr><td>'+x.date.slice(5).replace('-','/')+'</td>'+cell(t)+B.map(function(b){return cell(x.brands[b[0]]);}).join('')+'</tr>';});
-    h+='</tbody></table></div><div style="margin-top:6px">7일 합계 '+(sum.rooms?Math.round(sum.auto/sum.rooms*100)+'% ('+sum.auto+'/'+sum.rooms+' 상담방)':'-')+'</div>';
-    el.innerHTML=h;
+    d.days.forEach(function(x,di){var t={rooms:0,auto:0};Object.keys(x.brands).forEach(function(k){t.rooms+=x.brands[k].rooms;t.auto+=x.brands[k].auto;});sum.rooms+=t.rooms;sum.auto+=t.auto;
+      h+='<tr><td>'+x.date.slice(5).replace('-','/')+'</td>'+cell(t,di,'')+B.map(function(b){return cell(x.brands[b[0]],di,b[0]);}).join('')+'</tr>';});
+    h+='</tbody></table></div><div style="margin-top:6px">7일 합계 '+(sum.rooms?Math.round(sum.auto/sum.rooms*100)+'% ('+sum.auto+'/'+sum.rooms+' 상담방)':'-')+'</div><div id="bot-rate-list"></div>';
+    var keep=document.getElementById('bot-rate-list');var prev=keep&&keep.innerHTML;
+    el.innerHTML=h;if(prev)document.getElementById('bot-rate-list').innerHTML=prev;
   }).catch(function(){el.textContent='이 PC의 동기화 서버(3355)에서만 볼 수 있습니다 (로그 기록 PC).';});
+}
+/* 비율을 누르면 그 날짜·브랜드 상담방 링크 (CS RAW 시트 L열과 같은 주소). 이관 먼저 */
+function botRateList(di,b){
+  var x=(window._botRate||[])[di],el=document.getElementById('bot-rate-list');if(!x||!el)return;
+  var N={dentipla:'덴티플라',medigrow:'메디그로우',cellofit:'셀로핏',pamicogen:'파미코젠',frozenlab:'프로즌랩'},rows=[];
+  Object.keys(x.brands).forEach(function(k){if(!b||k===b)(x.brands[k].list||[]).forEach(function(r){rows.push({b:k,ch:r.ch,auto:r.auto});});});
+  rows.sort(function(p,q){return p.auto-q.auto;});
+  el.innerHTML='<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#e5e7eb)"><b>'+x.date.slice(5).replace('-','/')+' '+(b?N[b]||b:'전체')+'</b> 상담방 '+rows.length+'개 <span class="bot-link" style="display:inline;padding:0;border:0;background:none;cursor:pointer;color:var(--muted)" onclick="document.getElementById(\'bot-rate-list\').innerHTML=\'\'">닫기</span>'
+    +rows.map(function(r){var u='https://talk.zeroworks.ai/w/a84414a4-58ea-411e-9c2a-3c0441dbbecb/conversations/'+r.ch;return '<div style="margin-top:4px"><span style="display:inline-block;width:52px;color:'+(r.auto?'#1a9e5a':'#d6203a')+'">'+(r.auto?'자동':'이관')+'</span><span style="display:inline-block;width:70px">'+(N[r.b]||r.b)+'</span><a href="'+u+'" target="_blank" rel="noopener" style="color:#1a8cf0">'+u+'</a></div>';}).join('')+'</div>';
 }
 botStatusCheck();botRateLoad();setInterval(function(){if(!document.hidden){botStatusCheck();botRateLoad();}},60000);
 </script>
