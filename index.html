@@ -6024,10 +6024,10 @@ function botRateLoad(){
   var B=[['dentipla','덴티플라'],['medigrow','메디그로우'],['cellofit','셀로핏'],['pamicogen','파미코젠'],['frozenlab','프로즌랩']];
   fetch('http://localhost:3355/cs-bot/stats?days=7').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error);
-    window._botRate=d.days;
+    window._botRate=d.days.slice().sort(function(p,q){return p.date<q.date?-1:1;}); // 날짜 오름차순 (위가 오래된 날)
     var cell=function(s,di,b){if(!s||!s.rooms)return '<td style="color:var(--muted)">-</td>';var p=Math.round(s.auto/s.rooms*100);return '<td><span class="bot-link" style="display:inline;padding:0;border:0;background:none;cursor:pointer" title="눌러서 상담방 링크 보기" onclick="botRateList('+di+',\''+b+'\')"><b style="color:'+(p>=80?'#1a9e5a':p>=50?'#c98a00':'#d6203a')+'">'+p+'%</b> <span style="color:var(--muted)">'+s.auto+'/'+s.rooms+'</span></span></td>';};
     var sum={rooms:0,auto:0},h='<div class="bot-scroll"><table class="stock-table"><thead><tr><th>날짜</th><th>전체</th>'+B.map(function(b){return '<th>'+b[1]+'</th>';}).join('')+'</tr></thead><tbody>';
-    d.days.forEach(function(x,di){var t={rooms:0,auto:0};Object.keys(x.brands).forEach(function(k){t.rooms+=x.brands[k].rooms;t.auto+=x.brands[k].auto;});sum.rooms+=t.rooms;sum.auto+=t.auto;
+    window._botRate.forEach(function(x,di){var t={rooms:0,auto:0};Object.keys(x.brands).forEach(function(k){t.rooms+=x.brands[k].rooms;t.auto+=x.brands[k].auto;});sum.rooms+=t.rooms;sum.auto+=t.auto;
       h+='<tr><td>'+x.date.slice(5).replace('-','/')+'</td>'+cell(t,di,'')+B.map(function(b){return cell(x.brands[b[0]],di,b[0]);}).join('')+'</tr>';});
     h+='</tbody></table></div><div style="margin-top:6px">7일 합계 '+(sum.rooms?Math.round(sum.auto/sum.rooms*100)+'% ('+sum.auto+'/'+sum.rooms+' 상담방)':'-')+'</div><div id="bot-rate-list"></div>';
     var keep=document.getElementById('bot-rate-list');var prev=keep&&keep.innerHTML;
