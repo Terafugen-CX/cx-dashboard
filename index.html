@@ -5995,7 +5995,7 @@ function _setReturnSeg(mode){
 /* AI 상담봇 화면 우측 상단: 봇 서버(Vercel)·로그 기록(이 PC, 동기화 서버 3355 경유) 상태. 1분마다 확인
    빨간 불(꺼짐)을 누르면 복구: 봇 서버 = 직전 배포 버전으로 되돌리기, 로그 기록 = 다시 켜기 */
 var _botSt={server:'',log:''},_botBusy={};
-function _botPill(key,state,text){var e=document.getElementById('bot-st-'+key);if(!e)return;_botSt[key]=state;var c=state==='on'?'#1a9e5a':state==='off'||state==='nosync'?'#d6203a':'var(--muted)';e.innerHTML='<span style="color:'+c+'">●</span> '+text;e.style.cursor=state==='off'?'pointer':'default';e.style.borderColor=state==='off'?'#d6203a':'';}
+function _botPill(key,state,text){var e=document.getElementById('bot-st-'+key);if(!e)return;_botSt[key]=state;var c=state==='on'?'#1a9e5a':state==='off'||state==='nosync'?'#d6203a':'var(--muted)';e.innerHTML='<span style="color:'+c+'">●</span> '+text;e.style.cursor=state==='off'||state==='nosync'?'pointer':'default';e.style.borderColor=state==='off'?'#d6203a':'';}
 function botStatusCheck(){
   if(!document.getElementById('bot-status'))return;
   if(!_botBusy.server)fetch('https://cs-bot-six.vercel.app/?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
@@ -6009,7 +6009,12 @@ function botStatusCheck(){
 }
 function botFix(key){
   if(_botBusy[key])return;
-  if(_botSt[key]==='nosync'){alert('이 PC의 동기화 서버(3355)가 꺼져 있어 여기서 켤 수 없습니다. 이 PC에서 대시보드를 열었는지 확인하고, sync-server 폴더의 start-server.bat 을 실행해 주세요.');return;}
+  // 동기화 서버가 꺼져 있으면 cxsync://start 로 이 PC의 sync-server\start-from-dashboard.cmd 실행 (register-cxsync.cmd 로 한 번 등록, 사용자 지정 2026-12-16)
+  if(_botSt[key]==='nosync'){
+    _botBusy[key]=1;_botPill(key,'wait','PC 동기화 서버 켜는 중…');location.href='cxsync://start';
+    var n=0,t=setInterval(function(){fetch('http://localhost:3355/ping').then(function(r){if(!r.ok)throw 0;clearInterval(t);_botBusy[key]=0;botStatusCheck();}).catch(function(){if(++n<15)return;clearInterval(t);_botBusy[key]=0;botStatusCheck();
+      alert('동기화 서버를 켜지 못했습니다. 이 PC에서 sync-server 폴더의 register-cxsync.cmd 를 한 번 실행했는지 확인하거나, start-server.bat 을 실행해 주세요.');});},2000);
+    return;}
   if(_botSt[key]!=='off')return;
   if(key==='server'&&!confirm('봇 서버를 직전 배포 버전으로 되돌려 복구할까요?'))return;
   _botBusy[key]=1;_botPill(key,'wait',key==='server'?'봇 서버 복구 중…':'로그 기록 켜는 중…');
