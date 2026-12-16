@@ -838,6 +838,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 #voc-content .voc-tb tr.voc-tot td{font-weight:700;border-top:2px solid var(--line)}
 #voc-content .voc-tb th:not(:last-child),#voc-content .voc-tb td:not(:last-child){border-right:1px solid var(--line)} /* 열 사이 세로 구분선(묶인 칸 포함) */
 #voc-content .voc-tb td.vl{border-bottom:none} /* 표 맨 아래까지 묶인 칸은 카드 테두리와 겹치지 않게 */
+#voc-content .voc-tb{width:auto}#voc-section-wrap{flex:0 1 auto}#voc-content .voc-tb th,#voc-content .voc-tb td:not(.voc-c){width:1%;white-space:nowrap;padding-left:12px;padding-right:12px}#voc-content .voc-tb td.voc-c{min-width:22em;max-width:36em} /* 상품명·유형·합은 내용만큼만, 내용 칸은 여유 있게. 카드도 표 폭에 맞춤 */
 #stock-section-wrap,#return-section-wrap{flex-shrink:0}
 .stock-section-hd .plat-label{margin:0;position:relative}
 .stock-section-hd .plat-label::after{content:'시트 바로 가기';position:absolute;left:0;top:calc(100% + 5px);background:rgba(30,30,30,.82);color:#fff;font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:100}
