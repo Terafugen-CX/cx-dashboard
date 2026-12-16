@@ -731,7 +731,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 .cal-sync-btn{padding:6px 10px;margin-left:-6px;display:inline-flex;align-items:center}
 .cal-sync-btn.busy svg{animation:calspin .8s linear infinite}
 @keyframes calspin{to{transform:rotate(360deg)}}.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(6,1fr);gap:4px;flex:1}
-.cal-bf{display:flex;gap:2px;flex-wrap:wrap}.cal-bf button{padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:11px;line-height:1.4;cursor:pointer}.cal-bf button.on{background:var(--accent);border-color:var(--accent);color:#fff} /* 캘린더 브랜드 필터 */
+.cal-bf{display:flex;gap:2px;flex-wrap:wrap;flex:1 1 0}.cal-hd-r{flex:1 1 0;display:flex;justify-content:flex-end;gap:12px}#cal-view .cal-title{flex:none}#cal-prev{margin-right:-8px}#cal-next{margin-left:-8px} /* 화살표는 제목에 붙이고, 제목은 가운데 */.cal-bf button{padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:11px;line-height:1.4;cursor:pointer}.cal-bf button.on{background:var(--accent);border-color:var(--accent);color:#fff} /* 캘린더 브랜드 필터 */
 .cal-dow{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:4px 0}
 .cal-dow:first-child{color:#e05252}
 .cal-dow:last-child{color:#4a90d9}
@@ -1336,8 +1336,8 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
         <button class="cal-nav" id="cal-prev">&#8249;</button>
         <span class="cal-title" id="cal-title"></span>
         <button class="cal-nav" id="cal-next">&#8250;</button>
-        <button class="cal-add-btn" id="cal-add">+ 등록</button>
-        <button class="cal-add-btn cal-sync-btn" id="cal-sync" title="저장소에 일정 올리기 (토큰 없으면 저장소에서 불러오기)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg></button>
+        <div class="cal-hd-r"><button class="cal-add-btn" id="cal-add">+ 등록</button>
+        <button class="cal-add-btn cal-sync-btn" id="cal-sync" title="저장소에 일정 올리기 (토큰 없으면 저장소에서 불러오기)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg></button></div>
       </div>
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-mlist" id="cal-mlist"></div><!-- 휴대폰 전용: 이번 달 일정 목록 -->
