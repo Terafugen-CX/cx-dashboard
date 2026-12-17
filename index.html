@@ -6311,7 +6311,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS 가 넓은 표 
   ['_setReturnSeg','_setVocSeg'].forEach(function(fn,i){var f=window[fn];if(typeof f!=='function')return;window[fn]=function(){var r=f.apply(this,arguments);if(mob())runQ[i?'voc':'return']();return r;};});
 })();
 </script>
-<script>/* AI 상담봇: 자동 답변·상담원 연결·민감 키워드·작동 방식 제목 누르면 접기/펼치기 */
-document.querySelectorAll(".bot-2col h3.bot-h2, .bot-2col aside.bf > h2.bot-title").forEach(function(h){h.classList.add("bot-tg");h.title="눌러서 접기/펼치기";h.addEventListener("click",function(){var shut=h.classList.toggle("shut");for(var el=h.nextElementSibling;el&&!el.matches("h3.bot-h2");el=el.nextElementSibling)el.style.display=shut?"none":"";});});
+<script>/* AI 상담봇: 자동 답변·상담원 연결·민감 키워드·작동 방식 제목 누르면 접기/펼치기 (처음엔 닫힘) */
+document.querySelectorAll(".bot-2col h3.bot-h2, .bot-2col aside.bf > h2.bot-title").forEach(function(h){h.classList.add("bot-tg");h.title="눌러서 접기/펼치기";h.addEventListener("click",function(){var shut=h.classList.toggle("shut");for(var el=h.nextElementSibling;el&&!el.matches("h3.bot-h2");el=el.nextElementSibling)el.style.display=shut?"none":"";});h.click();}); // 기본값: 전부 닫힘
 </script>
 </html>
