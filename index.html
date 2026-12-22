@@ -4785,9 +4785,8 @@ function _cssWkTabs(){ // 탭 이름 → gid. 실패하면 빈 표(직접 지정
     window._cssTabsMap=map;return map;}).catch(function(){_cssTabsP=null;return {};});
   return _cssTabsP;
 }
-// 2026-12 부터는 한 달에 탭 하나('26-12' 로 시작하는 이름)도 받는다. 단 'YY-MM(N주차)' 주차 탭이 있으면 그 달은 11월처럼 주차 탭으로 읽는다
-// 주차 탭이 하나뿐이면(2026-12: '26-12(1주차)' 탭에 한 달을 이어 적음) 그 탭을 한 달 탭으로 본다
-function _cssMonMode(y,m){if((+y)*12+(+m)<2026*12+12)return false;var t=window._cssTabsMap,p=String(y).slice(2)+'-'+String(m).padStart(2,'0')+'(',n=0;if(t)for(var k in t)if(k.indexOf(p)===0)n++;return n<2;}
+// 2026-12 부터는 별도 주차 탭 없이 한 달을 탭 하나('26-12' 로 시작하는 이름)에 이어 적고, 주차는 A열 날짜로 나눈다
+function _cssMonMode(y,m){return (+y)*12+(+m)>=2026*12+12;}
 function _cssMonGid(tabs,y,m){var p=String(y).slice(2)+'-'+String(m).padStart(2,'0');if(tabs[p])return tabs[p];for(var k in tabs)if(k.indexOf(p)===0)return tabs[k];return '';}
 function _cssWkGid(tabs,y,m,w){if(_cssMonMode(y,m))return _cssMonGid(tabs,y,m);return _CSS_WEEK_GIDS[y+'-'+m+'-'+w]||tabs[String(y).slice(2)+'-'+String(m).padStart(2,'0')+'('+w+'주차)']||'';}
 // 이전 주차(같은 달 w-1, 1주차면 전달 마지막 주차)
@@ -4928,7 +4927,7 @@ function _cssWkRows(csv){
     var b=_cssWkDate(g(r,'날짜'));if(b)blk=b;
     if(!g(r,'주문번호')||!g(r,'브랜드'))return;
     var isRet=g(r,'취소 / 반품').indexOf('반품')>=0;
-    (isRet?rets:out).push({cd:isRet?blk:(_cssWkDate(g(r,'취소 접수일'))||blk),ord:g(r,'주문번호'),brand:g(r,'브랜드'),plat:g(r,'플랫폼')||'미기재',gender:g(r,'성별')||'확인 불가',age:g(r,'나이')||'확인 불가',prod:g(r,'제품')||'미기재',reason:g(r,'사유')||'미기재',amt:_cssAmt(g(r,'금액')),re:isRet?null:re(r),n1:g(r,'상품명 1')||g(r,'상품명1'),n2:g(r,'상품명 2')||g(r,'상품명2'),pno:g(r,'상품번호')});
+    (isRet?rets:out).push({cd:isRet||blk>='2026-12-01'?blk:(_cssWkDate(g(r,'취소 접수일'))||blk),ord:g(r,'주문번호'),brand:g(r,'브랜드'),plat:g(r,'플랫폼')||'미기재',gender:g(r,'성별')||'확인 불가',age:g(r,'나이')||'확인 불가',prod:g(r,'제품')||'미기재',reason:g(r,'사유')||'미기재',amt:_cssAmt(g(r,'금액')),re:isRet?null:re(r),n1:g(r,'상품명 1')||g(r,'상품명1'),n2:g(r,'상품명 2')||g(r,'상품명2'),pno:g(r,'상품번호')});
   });
   return {rows:out,retRows:rets,range:'',orders:_cssWkOrders(csv)};
 }
