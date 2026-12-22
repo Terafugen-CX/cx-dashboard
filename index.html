@@ -323,6 +323,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .wk-pn[aria-checked=true]{color:#1a1c1f}
 .wk-pn[aria-checked=true] i{background:#2b7de0}
 .wk-pn[aria-checked=true] i::after{transform:translateX(14px)}
+.wk-hl{display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin:0 0 10px}
+.wk-br{display:flex;gap:4px;flex-wrap:wrap}
+.wk-br button{background:none;border:1px solid var(--c-line);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:600;line-height:1.4;color:#6b7076;cursor:pointer;white-space:nowrap}
+.wk-br button[aria-pressed=true]{background:#2b7de0;border-color:#2b7de0;color:#fff}
 .wk-root[data-mode=one] .wk-pn{display:none}
 .wk6-r:hover{background:rgba(0,0,0,.025)}
 .wk6-r.sel{background:rgba(43,125,224,.08)}
@@ -5225,6 +5229,16 @@ function _wkGenBar(gen,scale){
 try{window._wkPN=localStorage.getItem('cx-wk-pn')==='1';}catch(x){window._wkPN=false;}
 function _wkPK(r){if(!window._wkPN)return r.prod;var n=r.n2||r.n1;return n?(r.pno?'['+r.pno+'] ':'')+n:r.prod;}
 function _wkPnSw(){return '<button type="button" class="wk-pn" role="switch" aria-checked="'+(window._wkPN?'true':'false')+'"><span>상품명 · 상품번호</span><i></i></button>';}
+// 상세 보기 브랜드 선택(여러 개 가능, 없으면 전체). 이번 주 · 전주 · 주문 수를 모두 고른 브랜드로 다시 센다
+var _WK_BR=['테라퓨젠','프로즌랩','메디그로우','덴티플라','셀로핏','파미코젠'];window._wkBr=[];
+function _wkBrSw(){var b=function(v,l,on){return '<button type="button" data-b="'+v+'" aria-pressed="'+on+'">'+l+'</button>';};return '<div class="wk-br" role="group" aria-label="브랜드 선택">'+b('','전체',!window._wkBr.length)+_WK_BR.map(function(n){return b(n,n,window._wkBr.indexOf(n)>=0);}).join('')+'</div>';}
+function _wkBrF(wk){
+  var S=window._wkBr;if(!S.length)return wk;
+  var f=function(r){return S.indexOf(r.brand)>=0;},fo=function(o){return f(o)||(o.mates||[]).some(function(m){return S.indexOf(m)>=0;});}; // 쿠팡 같은 계정은 나눌 수 없어 합친 주문 수를 쓴다
+  var o=Object.assign({},wk,{rows:wk.rows.filter(f),retRows:(wk.retRows||[]).filter(f),orders:(wk.orders||[]).filter(fo)});
+  if(wk.pw){var p={rows:wk.pw.cRows.filter(f),retRows:wk.pw.rRows.filter(f),orders:(wk.pw.orders||[]).filter(fo)};o.pw=_wkSum(p);o.pw.cRows=p.rows;o.pw.rRows=p.retRows;}
+  return o;
+}
 // 나이대 줄: 상품 줄을 누르면 그 상품 전체, 사유 칸을 누르면 그 상품의 그 사유만(rf)
 function _wkAgeText(f,psel,rf,lab){
   var f2=psel?f.filter(function(r){return _wkPK(r)===psel;}):f,a={};
@@ -5324,11 +5338,13 @@ function _wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet){
     +'<div class="op-f">단위: 건 · 원 · 상품은 취소·반품이 많은 순 상위 '+shown.length+'개'+(list.length>shown.length?' (전체 '+list.length+'개 중)':'')+' · 취소율 = 취소 ÷ 주문 수량, 반품율 = 반품 ÷ 주문 수량</div></div>';
 }
 function _cssWeekHTML(wk,label,pd){
+  var W0=wk;window._wkSrc=[wk,label,pd];wk=_wkBrF(wk);
   var pv=pd&&pd.cancel?pd.cancel:null,rows=wk.rows,tot=rows.length,sum=rows.reduce(function(s,r){return s+r.amt},0);
   var skipped=0; // 취소율 분자는 취소 건 전부(주문 표에 없는 플랫폼 건도 포함)
   var incl=rows.length-skipped,ordTot=wk.orders.filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0}).reduce(function(s,o){return s+o.n},0);
   var noOrd=!ordTot,cur=ordTot?incl/ordTot:0,prev=pv&&pv.orders?pv.total/pv.orders:null,rel=(prev&&!noOrd)?(cur-prev)/prev*100:null;
-  var prevRet=pd&&pd.ret&&pv&&pv.orders?pd.ret.ret/pv.orders:'';
+  var prevRet=pd&&pd.ret&&pv&&pv.orders?pd.ret.ret/pv.orders:'',S0=_wkSum(W0),prev0=prev,prevRet0=prevRet;
+  if(wk!==W0){prev=null;rel=null;prevRet='';} // 전월은 전체 합계뿐이라 브랜드를 고르면 비교하지 않는다
   var headline=noOrd?'이번 주 취소 <b>'+_cssN(tot)+'건</b>이 집계되었습니다. 주문 수량이 입력되면 취소율이 표시됩니다.':'이번 주 취소율은 <b>'+(cur*100).toFixed(1)+'%</b>'+(rel===null?'입니다.':'로 전월('+(prev*100).toFixed(1)+'%)보다 <b style="color:'+(rel>0?'var(--c-red)':'var(--c-blue)')+'">'+Math.abs((cur-prev)*100).toFixed(2)+'%p '+(rel>0?'높아졌습니다':'낮아졌습니다')+'</b>.');
   function kpi(l,v,sub,first){return '<div style="flex:1 1 130px;min-width:0;padding:0 20px;'+(first?'padding-left:0;':'border-left:1px solid var(--c-line);')+'"><div class="csd-ch" style="font-size:11px">'+l+'</div><div style="font-size:clamp(18px,1.6vw,24px);font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:4px;white-space:nowrap">'+v+'</div><div style="font-size:11px;color:var(--c-mut);margin-top:3px;min-height:16px">'+sub+'</div></div>';}
   var unit=function(u){return '<span style="font-size:.55em;font-weight:600;color:var(--c-mut);margin-left:3px">'+u+'</span>';};
@@ -5341,7 +5357,7 @@ function _cssWeekHTML(wk,label,pd){
   var pw=wk.pw,pwLine=function(n,a,kn,ka,rv,rk){if(!pw)return '';var cn=(rv!=null&&pw[rk]!=null)?_ppDl(rv,pw[rk],'건수')+' <span style="color:var(--c-mut)">('+pw[kn]+'→'+n+'건)</span>':_wkDl(n,pw[kn],'건수');var p=[cn,(rv!=null&&_amtDl(a,ordTot,pw[ka],pw.o,'금액'))||_wkDl(a,pw[ka],'금액')].filter(Boolean);return p.length?'<div style="margin-top:2px">전주 대비 '+p.join(' · ')+'</div>':'';};
   var rateLine=function(v,k){if(!pw||v==null||pw[k]==null)return '';var d=_ppDl(v,pw[k],'');return d?'<div style="margin-top:2px">전주 대비 '+d+' <span style="margin-left:4px">전주 '+(pw[k]*100).toFixed(1)+'%</span></div>':'';};
   window._wkOff={};window._wkRowsK={};window._wkD={c:cday,ct:{c:tot,a:sum},r:rday,ra:raday,rt:rr.length,retSub:retSubTxt,cRows:rows,rRows:rr,pc:wk.pw?wk.pw.cRows:null,pr:wk.pw?wk.pw.rRows:null};window._wkSel={};window._wkPS={};
-  var cmin=cdays.concat(rr.map(function(r){return r.cd||'';})).filter(Boolean).sort()[0]||'',axisStart=cmin||(wk.iso?wk.iso[0]:'');
+  var cmin=W0.rows.concat(W0.retRows||[]).map(function(r){return r.cd||'';}).filter(Boolean).sort()[0]||'',axisStart=cmin||(wk.iso?wk.iso[0]:'');
   // 취소율 분모: 전체 주문 수(주문 표 합계)와 브랜드별 주문 수. 쿠팡 같은 계정(합친 칸)은 브랜드에 넣지 않고 따로 적는다
   var ordLine=(function(){
     var os=(wk.orders||[]).filter(function(o){return !_CSS_RATE_EXCL.length||_CSS_RATE_EXCL.indexOf(o.plat)<0;});
@@ -5359,14 +5375,14 @@ function _cssWeekHTML(wk,label,pd){
     +kpi('재구매율',rp.rate==null?'-':(rp.rate*100).toFixed(1)+'%',rp.rate==null?'':'취소 '+rp.tot+'건 중 재구매 '+rp.n+'건'+(rp.n?' · '+_cssN(rp.na)+'원':'')+(rp.n?'<br>금액 '+_cssN(Math.round(rp.ca/10000))+'만 → '+_cssN(Math.round(rp.na/10000))+'만 원 ('+(rp.keep*100).toFixed(1)+'%)':'')+rateLine(rp.rate,'rpr'))
     +'</div><div class="wk5-t">'+_wkTrend(_wkDays(cdays,wk.iso?[axisStart,wk.iso[1]]:null),'#2b7de0','c',rows,window._wkD.pc,1)+'<div class="wk5-p" id="wk-c-plat">'+_wkPlatPanel(rows,'')+'</div></div><div class="wk6" id="wk-c-list">'+_wkList(rows,'','취소 내역')+'</div></div>'
     +'<div class="wk5-c"><div class="wk5-k">'
-    +kpi('반품율',ordTot?(retCur*100).toFixed(1)+'%':'-',(ordTot?_cssDl(retCur,prevRet===''?null:prevRet)+(prevRet===''?'':' <span style="margin-left:4px">전월 '+(prevRet*100).toFixed(1)+'%</span>'):'주문 수량 입력 전')+rateLine(ordTot?retCur:null,'rr'),1)
+    +kpi('반품율',ordTot?(retCur*100).toFixed(1)+'%':'-',(ordTot?(wk!==W0?'':_cssDl(retCur,prevRet===''?null:prevRet))+(prevRet===''?'':' <span style="margin-left:4px">전월 '+(prevRet*100).toFixed(1)+'%</span>'):'주문 수량 입력 전')+rateLine(ordTot?retCur:null,'rr'),1)
     +kpi('<span id="wk-r-l">반품</span>','<span id="wk-ret-n">'+_cssN(rr.length)+'</span>'+unit('건'),'<span id="wk-ret-s">'+retSubTxt+'</span>'+pwLine(rr.length,retAmt,'r','ra',ordTot?retCur:null,'rr'))
     +'</div><div class="wk5-t"><div id="wk-ret-chart">'+_wkTrend(_wkDays(rr.map(function(r){return r.cd||'';}),wk.iso?[axisStart,wk.iso[1]]:null),'#6b7280','r',rr,window._wkD.pr)+'</div><div class="wk5-p" id="wk-r-plat">'+_wkPlatPanel(rr,'')+'</div></div><div class="wk6" id="wk-r-list">'+_wkList(rr,'','반품 내역')+'</div></div>'
     +'</div>';
   var s='<div class="csd-slide csd-lt csd-fill"><div class="csd-head"><div><div class="wk-ttl"><h2>주간 취소 · 반품 현황</h2>'+_wkSw()+'</div></div><div class="csd-tot wk-tr">'+_wkPnSw()+'<span class="wk-meta">'+(_wkPeriod(wk)||label)+'</span></div></div>'
-    +'<p style="font-size:clamp(15px,1.5vw,19px);font-weight:600;line-height:1.55;margin:0 0 10px;letter-spacing:-.01em">'+headline+'</p>'
+    +'<div class="wk-hl"><p style="font-size:clamp(15px,1.5vw,19px);font-weight:600;line-height:1.55;margin:0;letter-spacing:-.01em">'+headline+'</p>'+_wkBrSw()+'</div>'
     +kpis+'</div>';
-  return '<div class="wk-root" data-mode="'+_wkView()+'"><div class="csd"><div class="csd-vp csd-wk" id="csd-vp">'+s+'</div></div>'+_wkOnePager(label,wk,rows,rr,noOrd,cur,prev,retCur,prevRet)+'</div>';
+  return '<div class="wk-root" data-mode="'+_wkView()+'"><div class="csd"><div class="csd-vp csd-wk" id="csd-vp">'+s+'</div></div>'+_wkOnePager(label,W0,W0.rows,W0.retRows||[],!S0.o,S0.cr||0,prev0,S0.rr||0,prevRet0)+'</div>';
 }
 if(!window._wkClkB){window._wkClkB=1;document.addEventListener('click',function(e){
   var pr=e.target&&e.target.closest?e.target.closest('.wk6-r'):null;
@@ -5435,6 +5451,12 @@ if(!window._wkPnB){window._wkPnB=1;document.addEventListener('click',function(e)
   [['c','wk-c-list','취소 내역'],['r','wk-r-list','반품 내역']].forEach(function(k){var bx=document.getElementById(k[1]);if(!bx)return;var B=(window._wkRowsK||{})[k[0]]||_wkBase(k[0]);bx.innerHTML=_wkList(B.rows,(window._wkSel||{})[k[0]]||'',k[2]+B.t,null);});
   if(window._cssWkFit)_cssWkFit();
 });}
+if(!window._wkBrB){window._wkBrB=1;document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('.wk-br button'):null,box=document.getElementById('css-content');if(!b||!box||!window._wkSrc)return;
+  var v=b.getAttribute('data-b'),S=window._wkBr;
+  window._wkBr=!v?[]:S.indexOf(v)>=0?S.filter(function(x){return x!==v;}):S.concat(v);
+  box.innerHTML=_cssWeekHTML.apply(null,window._wkSrc);_cssWkFit();
+});}
 if(!window._wkSwB){window._wkSwB=1;document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('.wk-sw button'):null;if(!b)return;
   var root=b.closest('.wk-root');if(!root)return;
@@ -5491,7 +5513,7 @@ function _cssWeekLoad(box,y,m,w){
     wk.voc=_cssWkVoc(tv[1],iso&&[_cssWkFri(iso),iso[1]]);
     if(!wk.rows.length){box.innerHTML='<div class="csd-empty">시트에 집계할 데이터가 없습니다.</div>';return;}
     // shortcut: 전주 비교값에는 전전주 탭에 적힌 전주 금요일 건이 빠진다. 비교가 어긋나면 전전주 탭도 받아 합칠 것
-    if(pRaw){var pwk=_cssWkIn(pRaw,_cssWkRange(pw2[0],pw2[1],pw2[2]));if(pwk.rows.length||(pwk.retRows||[]).length){wk.pw=_wkSum(pwk);wk.pw.cRows=pwk.rows;wk.pw.rRows=pwk.retRows||[];}}
+    if(pRaw){var pwk=_cssWkIn(pRaw,_cssWkRange(pw2[0],pw2[1],pw2[2]));if(pwk.rows.length||(pwk.retRows||[]).length){wk.pw=_wkSum(pwk);wk.pw.cRows=pwk.rows;wk.pw.rRows=pwk.retRows||[];wk.pw.orders=pwk.orders||[];}}
     var pm=m===1?[+y-1,12]:[+y,m-1],pd=_CSS_DATA[pm[0]+'-'+pm[1]];
     wk.disp=_CSS_WEEK_DISP[y+'-'+m+'-'+w];wk.iso=_CSS_WEEK_ISO[y+'-'+m+'-'+w]||iso;
     box.innerHTML=_cssWeekHTML(wk,m+'월 '+w+'주차',pd||null);
