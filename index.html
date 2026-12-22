@@ -866,6 +866,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 /* CS 현황: 재고 현황이 숨는 화면(캘린더·리셀러 등)에서는 같이 숨긴다 */
 :has(> #stock-section-wrap[style*="display: none"])+#csnow-section-wrap{display:none}
 #csnow-section-wrap .plat-label::after{content:none}
+#wk-tip{white-space:pre}
 #csnow-section-wrap .stock-table th,#csnow-section-wrap .stock-table td{min-width:110px}
 .stock-section-hd .plat-label{margin:0;position:relative}
 .stock-section-hd .plat-label::after{content:'시트 바로 가기';position:absolute;left:0;top:calc(100% + 5px);background:rgba(30,30,30,.82);color:#fff;font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:100}
@@ -5420,7 +5421,7 @@ function _wkShow(kd,sel,P){
 if(!window._wkTipB){window._wkTipB=1;
   var tp=document.createElement('div');tp.id='wk-tip';document.body.appendChild(tp);
   function place(e){var z=parseFloat(getComputedStyle(document.body).zoom)||1,w=tp.offsetWidth*z,h=tp.offsetHeight*z,x=e.clientX-w/2,y=e.clientY-h-14;if(y<4)y=e.clientY+20;x=Math.min(Math.max(4,x),window.innerWidth-w-4);tp.style.left=(x/z)+'px';tp.style.top=(y/z)+'px';}
-  document.addEventListener('mouseover',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;if(!t){tp.style.display='none';return;}tp.textContent=t.getAttribute('data-tip').split('\n').join(' · ');tp.style.display='block';place(e);});
+  document.addEventListener('mouseover',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;if(!t){tp.style.display='none';return;}tp.textContent=t.getAttribute('data-tip').split('\n').join(t.closest('#csnow-table')?'\n':' · ');tp.style.display='block';place(e);});
   document.addEventListener('mousemove',function(e){if(tp.style.display==='block')place(e);});
   document.addEventListener('mouseleave',function(){tp.style.display='none';});
 }
@@ -6057,8 +6058,13 @@ var _csNow={};
 function csNowRender(){
   var on=document.querySelector('.brand-nav.active .brand-logo-name'),names=on?[on.textContent.trim()]:Object.keys(_csNow);
   var all=names.map(function(n){return _csNow[n];}).filter(Boolean),rows=all.filter(function(r){return r.at;}),failed=all.some(function(r){return r.error;});
+  // 건수에 마우스를 대면 건수가 있는 브랜드만 표시 (브랜드 메뉴 순서)
+  var tipNames=[].map.call(document.querySelectorAll('.brand-logo-name'),function(e){return e.textContent.trim();}).filter(function(n){return names.indexOf(n)>=0&&_csNow[n]&&_csNow[n].at;});
   ['inquiry','stop','return','exchange'].forEach(function(k,i){
-    document.getElementById('csnow-coupang').cells[i+1].textContent=rows.length?rows.reduce(function(a,r){return a+r[k];},0):'-';
+    var c=document.getElementById('csnow-coupang').cells[i+1];
+    c.textContent=rows.length?rows.reduce(function(a,r){return a+r[k];},0):'-';
+    var tip=tipNames.filter(function(n){return _csNow[n][k];}).map(function(n){return n+': '+_csNow[n][k]+'건';}).join('\n');
+    if(tip)c.setAttribute('data-tip',tip);else c.removeAttribute('data-tip');
   });
   var at=rows.map(function(r){return r.at;}).sort()[0]; // 여러 브랜드면 가장 오래된 집계 시각
   var t=at?new Date(at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
