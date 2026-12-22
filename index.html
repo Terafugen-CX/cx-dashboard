@@ -6059,7 +6059,7 @@ function _setReturnSeg(mode){
 var _csNow={},CSNOW_PLAT={coupang:'쿠팡',esm:'ESM',alwayz:'올웨이즈',smartstore:'스마트스토어',npay:'네이버 페이'};
 // 쿠팡 계정을 같이 쓰는 브랜드의 표시 이름. 서버는 '프로즌랩·메디그로우'처럼 묶거나, 키를 한쪽에만 넣었으면 그 브랜드 이름으로 준다
 var CSNOW_ACCT={'메디그로우':'프로즌랩','덴티플라':'릴리드코리아','셀로핏':'릴리드코리아'};
-function _csNowAcct(p,n){n=n.trim();if(p!=='coupang')return n;n=n.split('·')[0];return CSNOW_ACCT[n]||n;}
+function _csNowAcct(p,n){n=n.trim();if(p!=='coupang'&&p!=='esm')return n;n=n.split('·')[0];return CSNOW_ACCT[n]||n;}
 function csNowRender(){
   var on=document.querySelector('.brand-nav.active .brand-logo-name'),ats=[],relogin=[],failed=[];
   Object.keys(CSNOW_PLAT).forEach(function(p){
