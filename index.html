@@ -4785,8 +4785,9 @@ function _cssWkTabs(){ // 탭 이름 → gid. 실패하면 빈 표(직접 지정
     window._cssTabsMap=map;return map;}).catch(function(){_cssTabsP=null;return {};});
   return _cssTabsP;
 }
-// 2026-12 부터는 한 달에 탭 하나('26-12' 로 시작하는 이름)도 받는다. 단 'YY-MM(N주차)' 주차 탭이 있으면 그 달은 11월처럼 주차 탭으로 읽는다(26-12 는 주차 탭으로 돌아감)
-function _cssMonMode(y,m){if((+y)*12+(+m)<2026*12+12)return false;var t=window._cssTabsMap,p=String(y).slice(2)+'-'+String(m).padStart(2,'0')+'(';if(t)for(var k in t)if(k.indexOf(p)===0)return false;return true;}
+// 2026-12 부터는 한 달에 탭 하나('26-12' 로 시작하는 이름)도 받는다. 단 'YY-MM(N주차)' 주차 탭이 있으면 그 달은 11월처럼 주차 탭으로 읽는다
+// 주차 탭이 하나뿐이면(2026-12: '26-12(1주차)' 탭에 한 달을 이어 적음) 그 탭을 한 달 탭으로 본다
+function _cssMonMode(y,m){if((+y)*12+(+m)<2026*12+12)return false;var t=window._cssTabsMap,p=String(y).slice(2)+'-'+String(m).padStart(2,'0')+'(',n=0;if(t)for(var k in t)if(k.indexOf(p)===0)n++;return n<2;}
 function _cssMonGid(tabs,y,m){var p=String(y).slice(2)+'-'+String(m).padStart(2,'0');if(tabs[p])return tabs[p];for(var k in tabs)if(k.indexOf(p)===0)return tabs[k];return '';}
 function _cssWkGid(tabs,y,m,w){if(_cssMonMode(y,m))return _cssMonGid(tabs,y,m);return _CSS_WEEK_GIDS[y+'-'+m+'-'+w]||tabs[String(y).slice(2)+'-'+String(m).padStart(2,'0')+'('+w+'주차)']||'';}
 // 이전 주차(같은 달 w-1, 1주차면 전달 마지막 주차)
@@ -4827,7 +4828,7 @@ function _wkDl(cur,prev,lab){
   return '<span style="color:'+(rel>0?'var(--c-red,#d6203a)':'var(--c-blue,#2b7de0)')+'">'+l+(rel>0?'▲':'▼')+' '+Math.abs(rel).toFixed(1)+'%</span>';
 }
 function _cssAmt(s){return parseInt(String(s||'').replace(/[^0-9]/g,''),10)||0;}
-function _cssWkDate(v){var m=/^(\d{2})-(\d{2})-(\d{2})$/.exec(String(v||'').trim());return m?'20'+m[1]+'-'+m[2]+'-'+m[3]:'';}
+function _cssWkDate(v){var m=/^(?:20)?(\d{2})-(\d{2})-(\d{2})$/.exec(String(v||'').trim());return m?'20'+m[1]+'-'+m[2]+'-'+m[3]:'';}
 // VOC 탭(리셀러 시트): 상품명 / 유형 / 상세 유형 / 내용. 내용은 상세 유형 '운영 · 프로세스' 일 때만 괄호로 붙인다
 var _CSS_VOC_URL='https://docs.google.com/spreadsheets/d/1ewL4dZ-vj0FoDjTXUBLg9a62IYPoI8weoPBZxLeHY7M/export?format=csv&gid=1595981393';
 var _vocKm={};
@@ -4944,8 +4945,17 @@ var _CSS_RATE_EXCL=[];
 // 쿠팡 같은 계정: 시트에서 합친 칸이 어느 브랜드 줄에 적히든(위쪽 브랜드 줄) 짝 브랜드를 함께 묶는다
 var _CSS_SHARED={'쿠팡':{'프로즌랩':['메디그로우'],'메디그로우':['프로즌랩'],'셀로핏':['덴티플라'],'덴티플라':['셀로핏']}};
 // 한 달 한 탭(2026-12~): 주문 표를 주차마다 하나씩 둔다. 표 머리줄 맨 왼쪽 칸(브랜드 열 위)에 '1주차'·'2주차' … 를 적는다
-// 이름 없는 표 하나만 있으면 월 합계로 본다
-function _cssWkOrderTables(csv){
+// 또는 머리줄 바로 윗줄에 기간('12-11 ~ 12-17')을 적으면 끝 날짜가 속한 주차의 표로 본다
+// 이름 없는 표 하나만 있으면 월 합계로 본다(탭 이름이 'YY-MM(1주차)' 이면 1주차)
+function _cssWkOfRange(row,c,y,m){
+  if(!row||!y)return 0;
+  for(var i=Math.max(0,c-1);i<row.length;i++){var g=/^(\d{1,2})-(\d{1,2})\s*~\s*(\d{1,2})-(\d{1,2})$/.exec(String(row[i]||'').trim());if(!g)continue;
+    var e=y+'-'+g[3].padStart(2,'0')+'-'+g[4].padStart(2,'0');
+    for(var w=1,r;(r=_cssWkRange(y,m,w));w++)if(e>=r[0]&&e<=r[1])return w;
+    return 0;}
+  return 0;
+}
+function _cssWkOrderTables(csv,y,m){
   var rows=_parseCSV(csv),out=[];
   for(var a=0;a<rows.length;a++){var t=rows[a].map(function(x){return String(x||'').trim();});
     for(var c=1;c<t.length-1;c++){if(t[c]!=='자사몰'||t[c+1]!=='쿠팡')continue;
@@ -4953,13 +4963,14 @@ function _cssWkOrderTables(csv){
       var lab=t[c-1]||'',wm=/(\d+)\s*주차/.exec(lab),ord=[];
       for(var k=a+1;k<rows.length&&k<a+20;k++){var r=rows[k],bn=String(r[c-1]||'').trim();if(!bn||String(r[c]||'').trim()==='자사몰')break; // 빈 줄이나 다음 표 머리줄에서 멈춤
         P.forEach(function(pl,x){var q=_cssAmt(r[c+x]);if(q>0)ord.push({brand:bn,plat:pl,n:q,mates:(_CSS_SHARED[pl]||{})[bn]||null});});}
-      out.push({w:wm?+wm[1]:0,lab:lab,orders:ord});break;}}
+      out.push({w:wm?+wm[1]:_cssWkOfRange(rows[a-1],c,y,m),lab:lab,orders:ord});break;}}
   return out;
 }
 // w: 주차 번호(그 주차 표), 0: 월 합계(주차 표가 있으면 전부 더하고, 없으면 이름 없는 표)
-function _cssOrdFor(csv,w){
-  var T=_cssWkOrderTables(csv||''),wk=T.filter(function(t){return t.w;});
-  if(w){var t=wk.filter(function(t){return t.w===+w;})[0];return t?t.orders:[];}
+function _cssOrdFor(csv,w,y,m){
+  var T=_cssWkOrderTables(csv||'',y,m),wk=T.filter(function(t){return t.w;});
+  if(w){var t=wk.filter(function(t){return t.w===+w;})[0];if(t)return t.orders;
+    return +w===1&&T.length===1&&!T[0].w&&(window._cssTabsMap||{})[String(y).slice(2)+'-'+String(m).padStart(2,'0')+'(1주차)']?T[0].orders:[];}
   if(wk.length)return [].concat.apply([],wk.map(function(t){return t.orders;}));
   var u=T.filter(function(t){return !t.w;})[0];return u?u.orders:[];
 }
@@ -5433,7 +5444,7 @@ function _cssWeekLoad(box,y,m,w){
     var wk=_cssWkIn(_cssWkRows(t),iso),pRaw=tv[2]?_cssWkRows(tv[2]):null;
     // 전주 탭에 적힌 금요일(이번 주 시작 전날) 건은 이번 주로 가져온다
     // 한 달 한 탭이면 전주도 같은 탭 → 금요일 건을 다시 붙이면 두 번 센다. 주문 표는 월 합계라 주간 취소율에는 쓰지 않는다
-    if(_mon){wk.orders=_cssOrdFor(tv[0],+w);if(pRaw&&_same)pRaw.orders=_cssOrdFor(tv[2],pw2[2]);}
+    if(_mon){wk.orders=_cssOrdFor(tv[0],+w,y,m);if(pRaw&&_same)pRaw.orders=_cssOrdFor(tv[2],pw2[2],pw2[0],pw2[1]);}
     if(pRaw&&iso&&!_same){var fri=_cssWkFri(iso),isF=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(pRaw.rows.filter(isF));wk.retRows=wk.retRows.concat(pRaw.retRows.filter(isF));}
     wk.voc=_cssWkVoc(tv[1],iso&&[_cssWkFri(iso),iso[1]]);
     if(!wk.rows.length){box.innerHTML='<div class="csd-empty">시트에 집계할 데이터가 없습니다.</div>';return;}
@@ -5550,7 +5561,7 @@ function _cssMonthData(y,m){
   }).then(function(ts){
     var rows=[],rets=[],orders=[],weeks=[];
     ts.forEach(function(t,i){if(!t)return;var wk=_cssWkRows(t),f=function(r){return r.cd?(r.cd>=lo&&r.cd<=hi):i>0;};
-      if(i){weeks.push(_cssMonMode(y,m)?'월간':i);orders=orders.concat(_cssMonMode(y,m)?_cssOrdFor(t,0):wk.orders);}
+      if(i){weeks.push(_cssMonMode(y,m)?'월간':i);orders=orders.concat(_cssMonMode(y,m)?_cssOrdFor(t,0,y,m):wk.orders);}
       rows=rows.concat(wk.rows.filter(f));rets=rets.concat(wk.retRows.filter(f));});
     return {rows:rows,rets:rets,orders:orders,weeks:weeks,lo:lo,hi:hi};
   });
@@ -6206,7 +6217,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iOS 가 넓은 표 
       return Promise.all([csvOf(g),same?'':csvOf(pg).catch(function(){return '';})]);
     }).then(function(t){var wk=_cssWkIn(_cssWkRows(t[0]),iso);
       if(t[1]){var p=_cssWkRows(t[1]),fri=_cssWkFri(iso),f=function(r){return r.cd===fri;};wk.rows=wk.rows.concat(p.rows.filter(f));wk.retRows=wk.retRows.concat(p.retRows.filter(f));}
-      return {rows:wk.rows,rets:wk.retRows,orders:mon?_cssOrdFor(t[0],w):wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
+      return {rows:wk.rows,rets:wk.retRows,orders:mon?_cssOrdFor(t[0],w,y,m):wk.orders,lo:_cssWkFri(iso),hi:iso[1],weekly:true};});
   }
   function load(p){
     if(p.kind==='week')return weekData(p.y,p.m,p.w);
