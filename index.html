@@ -6055,28 +6055,32 @@ function _setReturnSeg(mode){
 </script>
 </div>
 <script>
-/* CS 현황: 선택한 브랜드(없으면 전체 합)의 쿠팡 건수. 1분마다 서버 값을 다시 읽는다 */
-var _csNow={};
+/* CS 현황: 선택한 브랜드(없으면 전체 합)의 플랫폼별 건수. 1분마다 서버 값을 다시 읽는다 */
+var _csNow={},CSNOW_PLAT={coupang:'쿠팡',esm:'ESM',alwayz:'올웨이즈',smartstore:'스마트스토어',npay:'네이버 페이'};
 // 쿠팡 계정을 같이 쓰는 브랜드의 표시 이름. 서버는 '프로즌랩·메디그로우'처럼 묶거나, 키를 한쪽에만 넣었으면 그 브랜드 이름으로 준다
 var CSNOW_ACCT={'메디그로우':'프로즌랩','덴티플라':'릴리드코리아','셀로핏':'릴리드코리아'};
-function _csNowAcct(n){n=n.trim().split('·')[0];return CSNOW_ACCT[n]||n;}
+function _csNowAcct(p,n){n=n.trim();if(p!=='coupang')return n;n=n.split('·')[0];return CSNOW_ACCT[n]||n;}
 function csNowRender(){
-  var on=document.querySelector('.brand-nav.active .brand-logo-name'),names=Object.keys(_csNow).filter(function(n){return !on||_csNowAcct(n)===_csNowAcct(on.textContent);});
-  var all=names.map(function(n){return _csNow[n];}).filter(Boolean),rows=all.filter(function(r){return r.at;}),failed=all.some(function(r){return r.error;});
-  // 건수에 마우스를 대면 건수가 있는 브랜드만 표시
-  var tipNames=names.filter(function(n){return _csNow[n].at;});
-  ['inquiry','stop','return','exchange'].forEach(function(k,i){
-    var c=document.getElementById('csnow-coupang').cells[i+1];
-    c.textContent=rows.length?rows.reduce(function(a,r){return a+r[k];},0):'-';
-    var tip=tipNames.filter(function(n){return _csNow[n][k];}).map(function(n){return _csNowAcct(n)+': '+_csNow[n][k]+'건';}).join('\n');
-    if(tip)c.setAttribute('data-tip',tip);else c.removeAttribute('data-tip');
+  var on=document.querySelector('.brand-nav.active .brand-logo-name'),ats=[],relogin=[],failed=[];
+  Object.keys(CSNOW_PLAT).forEach(function(p){
+    var d=_csNow[p]||{},names=Object.keys(d).filter(function(n){return !on||_csNowAcct(p,n)===_csNowAcct(p,on.textContent);});
+    var errs=names.map(function(n){return d[n].error;}).filter(Boolean),ok=names.filter(function(n){return d[n].at;});
+    if(errs.length)(errs.indexOf('재로그인 필요')>=0?relogin:failed).push(CSNOW_PLAT[p]);
+    ok.forEach(function(n){ats.push(d[n].at);});
+    ['inquiry','stop','return','exchange'].forEach(function(k,i){
+      var c=document.getElementById('csnow-'+p).cells[i+1],has=ok.filter(function(n){return d[n][k]!=null;}); // 그 플랫폼에 없는 항목은 '-'
+      c.textContent=has.length?has.reduce(function(a,n){return a+d[n][k];},0):'-';
+      // 건수에 마우스를 대면 건수가 있는 브랜드만 표시
+      var tip=has.filter(function(n){return d[n][k];}).map(function(n){return _csNowAcct(p,n)+': '+d[n][k]+'건';}).join('\n');
+      if(tip)c.setAttribute('data-tip',tip);else c.removeAttribute('data-tip');
+    });
   });
-  var at=rows.map(function(r){return r.at;}).sort()[0]; // 여러 브랜드면 가장 오래된 집계 시각
-  var t=at?new Date(at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
-  document.getElementById('csnow-note').textContent=failed?'쿠팡 조회 실패'+(t?' · '+t+' 숫자':''):t?'쿠팡 '+t+' 기준 · 최근 30일':'연동 전';
+  var at=ats.sort()[0]; // 가장 오래된 집계 시각
+  var t=at?new Date(at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 기준':'';
+  document.getElementById('csnow-note').textContent=[t,relogin.length?'재로그인 필요: '+relogin.join(', '):'',failed.length?'조회 실패: '+failed.join(', '):''].filter(Boolean).join(' · ')||'연동 전';
 }
 function csNowLoad(){
-  fetch('http://localhost:3355/cs-now').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){_csNow=d.coupang||{};csNowRender();})
+  fetch('http://localhost:3355/cs-now').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){_csNow=d;csNowRender();})
   .catch(function(){_csNow={};csNowRender();});
 }
 document.querySelectorAll('.brand-nav').forEach(function(a){a.addEventListener('click',csNowRender);});
