@@ -842,6 +842,31 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 #voc-content .voc-tb td.vl{border-bottom:none} /* 표 맨 아래까지 묶인 칸은 카드 테두리와 겹치지 않게 */
 #voc-content .voc-tb{width:auto}#voc-section-wrap{flex:0 1 auto}#voc-content .voc-tb th,#voc-content .voc-tb td:not(.voc-c){width:1%;white-space:nowrap;padding-left:12px;padding-right:12px}#voc-content .voc-tb td.voc-c{min-width:22em;max-width:36em} /* 상품명·유형·합은 내용만큼만, 내용 칸은 여유 있게. 카드도 표 폭에 맞춤 */
 #stock-section-wrap,#return-section-wrap{flex-shrink:0}
+/* 재고·교환반품·VOC 는 높이를 고정하고 넘치면 칸 안에서 스크롤 → 아래 CS 현황 위치가 밀리지 않는다(PC 전용, 휴대폰은 세로로 쌓기 그대로) */
+@media (min-width:821px){
+  #stock-section-wrap,#return-section-wrap,#voc-section-wrap{display:flex;flex-direction:column;max-height:330px}
+  #stock-section-wrap{height:330px}
+  #stock-section-wrap>*,#return-section-wrap>*,#voc-section-wrap>*{flex:none}
+  #stock-section-wrap>.stock-card,#return-scroll-wrap,#voc-card{flex:0 1 auto;min-height:0!important}
+  #stock-section-wrap>.stock-card{display:flex;flex-direction:column}
+  #stock-scroll-wrap{min-height:0}
+  #return-scroll-wrap,#voc-card{overflow-y:auto;overflow-x:hidden}
+  #stock-scroll-wrap,#return-scroll-wrap,#voc-card{scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.25) transparent}
+  #stock-table thead th,#voc-content .voc-tb thead th{position:sticky;top:0;z-index:1;box-shadow:inset 0 -1px 0 var(--line)}
+  #return-scroll-wrap{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}#return-scroll-wrap .stock-card{border:0} /* 스크롤돼도 테두리가 잘리지 않게 바깥에 둔다 */
+  #stock-collapse-btn{visibility:hidden} /* 높이가 고정이라 접기/펼치기가 필요 없다 */
+}
+/* 넓은 화면: VOC 내용이 길어도 다음 줄로 내려가지 않고 남은 폭 안에서 줄바꿈(그래도 넘치면 칸 안 가로 스크롤) */
+@media (min-width:1700px){
+  :has(> #voc-section-wrap){flex-wrap:nowrap!important;gap:40px!important}
+  #voc-section-wrap{flex:0 1 auto;min-width:0}
+  #voc-card{overflow-x:auto}
+  #voc-content .voc-tb td.voc-c{min-width:12em}
+}
+/* CS 현황: 재고 현황이 숨는 화면(캘린더·리셀러 등)에서는 같이 숨긴다 */
+:has(> #stock-section-wrap[style*="display: none"])+#csnow-section-wrap{display:none}
+#csnow-section-wrap .plat-label::after{content:none}
+#csnow-section-wrap .stock-table th,#csnow-section-wrap .stock-table td{min-width:110px}
 .stock-section-hd .plat-label{margin:0;position:relative}
 .stock-section-hd .plat-label::after{content:'시트 바로 가기';position:absolute;left:0;top:calc(100% + 5px);background:rgba(30,30,30,.82);color:#fff;font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:100}
 .stock-section-hd .plat-label:hover::after{opacity:1}
@@ -1329,6 +1354,21 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
     </div>
 
     </div><!-- /flex wrapper -->
+
+    <!-- CS 현황: 플랫폼별 미처리 건수(API 연결 전이라 빈 값) -->
+    <div id="csnow-section-wrap" class="stock-section">
+      <div class="stock-section-hd"><div class="plat-label">CS 현황</div><span style="font-size:11px;color:var(--muted)">연동 전</span></div>
+      <div class="stock-card" style="margin-top:10px">
+        <table class="stock-table" id="csnow-table">
+          <thead><tr><th>플랫폼</th><th>미처리 문의</th><th>출고 중지</th><th>반품 접수</th></tr></thead>
+          <tbody>
+            <tr><td>쿠팡</td><td>-</td><td>-</td><td>-</td></tr>
+            <tr><td>스마트스토어</td><td>-</td><td>-</td><td>-</td></tr>
+            <tr><td>네이버페이</td><td>-</td><td>-</td><td>-</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
 
     <!-- 캘린더 뷰 -->
     <section id="cal-view" style="display:none">
