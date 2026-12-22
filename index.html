@@ -1355,14 +1355,14 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
 
     </div><!-- /flex wrapper -->
 
-    <!-- CS 현황: 플랫폼별 미처리 건수(API 연결 전이라 빈 값) -->
+    <!-- CS 현황: 플랫폼별 미처리 건수. 쿠팡은 이 PC 동기화 서버가 1시간마다 집계(csNowLoad) -->
     <div id="csnow-section-wrap" class="stock-section">
-      <div class="stock-section-hd"><div class="plat-label">CS 현황</div><span style="font-size:11px;color:var(--muted)">연동 전</span></div>
+      <div class="stock-section-hd"><div class="plat-label">CS 현황</div><span id="csnow-note" style="font-size:11px;color:var(--muted)">연동 전</span></div>
       <div class="stock-card" style="margin-top:10px">
         <table class="stock-table" id="csnow-table">
           <thead><tr><th>플랫폼</th><th>미처리 문의</th><th>출고 중지</th><th>반품 접수</th><th>교환 접수</th></tr></thead>
           <tbody>
-            <tr><td>쿠팡</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+            <tr id="csnow-coupang"><td>쿠팡</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
             <tr><td>스마트스토어</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
             <tr><td>네이버페이</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
           </tbody>
@@ -6051,6 +6051,26 @@ function _setReturnSeg(mode){
 })();
 </script>
 </div>
+<script>
+/* CS 현황: 선택한 브랜드(없으면 전체 합)의 쿠팡 건수. 1분마다 서버 값을 다시 읽는다 */
+var _csNow={};
+function csNowRender(){
+  var on=document.querySelector('.brand-nav.active .brand-logo-name'),names=on?[on.textContent.trim()]:Object.keys(_csNow);
+  var all=names.map(function(n){return _csNow[n];}).filter(Boolean),rows=all.filter(function(r){return r.at;}),failed=all.some(function(r){return r.error;});
+  ['inquiry','stop','return','exchange'].forEach(function(k,i){
+    document.getElementById('csnow-coupang').cells[i+1].textContent=rows.length?rows.reduce(function(a,r){return a+r[k];},0):'-';
+  });
+  var at=rows.map(function(r){return r.at;}).sort()[0]; // 여러 브랜드면 가장 오래된 집계 시각
+  var t=at?new Date(at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  document.getElementById('csnow-note').textContent=failed?'쿠팡 조회 실패'+(t?' · '+t+' 숫자':''):t?'쿠팡 '+t+' 기준 · 최근 30일':'연동 전';
+}
+function csNowLoad(){
+  fetch('http://localhost:3355/cs-now').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(d){_csNow=d.coupang||{};csNowRender();})
+  .catch(function(){_csNow={};csNowRender();});
+}
+document.querySelectorAll('.brand-nav').forEach(function(a){a.addEventListener('click',csNowRender);});
+csNowLoad();setInterval(csNowLoad,60000);
+</script>
 <script>
 /* AI 상담봇 화면 우측 상단: 봇 서버(Vercel)·로그 기록(이 PC, 동기화 서버 3355 경유) 상태. 1분마다 확인
    빨간 불(꺼짐)을 누르면 복구: 봇 서버 = 직전 배포 버전으로 되돌리기, 로그 기록 = 다시 켜기 */
