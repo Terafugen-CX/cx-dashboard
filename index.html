@@ -4374,17 +4374,15 @@ function getWeekRange() {
   var fmt = function(d){ return (d.getMonth()+1)+'월 '+d.getDate()+'일('+dn[d.getDay()]+')'; };
   return yr+'년 '+fmt(thu)+'~'+fmt(wed);
 }
+// 재고 조회 기간: 어제까지 최근 7일(오늘은 아직 출고 중이라 뺀다). 직접 고른 날짜는 그대로 두고, 자동으로 넣은 날짜만 날이 바뀌면 갱신한다
+var _stockAutoDates = {};
 function setWeekDateInputs() {
-  var today = new Date();
-  var day = today.getDay();
-  var daysFromThu = (day + 3) % 7;
-  var thu = new Date(today); thu.setDate(today.getDate() - daysFromThu);
-  var wed = new Date(thu);   wed.setDate(thu.getDate() + 6);
-  var fmt = function(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-  var sd = document.getElementById('stock-start-date');
-  var ed = document.getElementById('stock-end-date');
-  if (sd && !sd.value) sd.value = fmt(thu);
-  if (ed && !ed.value) ed.value = fmt(wed);
+  [['stock-start-date',7],['stock-end-date',1]].forEach(function(x){
+    var el = document.getElementById(x[0]), d = new Date(); if (!el) return;
+    d.setDate(d.getDate() - x[1]);
+    var v = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    if (!el.value || (el.value === _stockAutoDates[x[0]] && el.value !== v)) { el.value = v; _stockAutoDates[x[0]] = v; }
+  });
 }
 
 function setStockStatus(msg, color) {
@@ -4392,6 +4390,7 @@ function setStockStatus(msg, color) {
   if (el) { el.textContent = msg; el.style.color = color || 'var(--muted)'; }
 }
 function syncStock() {
+  setWeekDateInputs();
   var brand = (typeof activeBrand !== 'undefined') ? activeBrand : null;
   var btn = document.querySelector('.stock-sync-btn');
   var startDate = (document.getElementById('stock-start-date')||{}).value || null;
