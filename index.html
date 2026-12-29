@@ -1261,6 +1261,7 @@ section .sub{color:var(--muted);font-size:12px;margin:2px 0 12px}
         <span class="pc-only" style="font-size:12px;color:var(--muted)">~</span>
         <button type="button" class="dp-btn pc-only" id="stock-end-date-btn" onclick="dpOpen('stock-end-date')">날짜</button><input type="hidden" id="stock-end-date" value="">
         <button class="stock-sync-btn pc-only" onclick="syncCurrent()">조회</button>
+        <button type="button" class="dp-btn pc-only" id="stock-range-reset" onclick="resetStockRange()" hidden>최근 7일</button>
         <label class="view-toggle-sw">
           <input type="checkbox" id="view-toggle-cb" onchange="toggleStockView()">
           <span class="view-toggle-track"><span class="view-toggle-thumb"></span></span>
@@ -2158,6 +2159,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (_show && viewMode === 'stock' && !(_btn && _btn.disabled)) {
         stockCache = data;
         try{ localStorage.setItem('cx-stock-cache', JSON.stringify(stockCache)); }catch(e){}
+        if (_stockCustomOn()) return; // 특정 기간을 보는 중이면 화면은 그대로 둔다
         updateStockTable(typeof activeBrand !== 'undefined' ? activeBrand : null);
         if (data._at) { var _d=new Date(data._at); setStockStatus((_mob?'PC 조회 ':'')+(_d.getMonth()+1)+'/'+_d.getDate()+' '+String(_d.getHours()).padStart(2,'0')+':'+String(_d.getMinutes()).padStart(2,'0')+(_mob?' 기준':' 업데이트'), 'var(--muted)'); }
       }
@@ -4291,7 +4293,7 @@ function updateStockTable(brand) {
   // thead: 총 보기에서만 체브론 버튼 표시
   _updateScrollWrapMode(!brand);  // _stockCollapsed 상태 먼저 확정
   var _stThead = document.querySelector('#stock-table thead tr');
-  if (_stThead) _stThead.innerHTML = '<th>브랜드</th><th>제품명</th><th class="num">현재고</th><th class="num">7일 출고</th><th class="num">1일 평균</th><th class="num">8주 출고</th><th class="num">8주 후 재고</th>' + (!brand ? _CHEV_TH() : '');
+  if (_stThead) _stThead.innerHTML = '<th>브랜드</th><th>제품명</th><th class="num">현재고</th><th class="num">' + _stockDays() + '일 출고</th><th class="num">1일 평균</th><th class="num">8주 출고</th><th class="num">8주 후 재고</th>' + (!brand ? _CHEV_TH() : '');
   var list = brand
     ? (STOCK_PRODUCTS[brand] || []).map(function(n){ return {brand:brand, name:n}; })
     : BRAND_IDS.reduce(function(acc,b){
@@ -4316,10 +4318,12 @@ function updateStockTable(brand) {
     tbody.appendChild(tr);
   });
   // 캐시에 저장된 데이터 즉시 복원
+  var _src = _stockCustomOn() ? _stockCustom.rows : stockCache, _rst = document.getElementById('stock-range-reset');
+  if (_rst) _rst.hidden = !_stockCustomOn();
   if (brand) {
-    if (stockCache[brand]) renderStock(stockCache[brand]);
+    if (_src[brand]) renderStock(_src[brand]);
   } else {
-    BRAND_IDS.forEach(function(b){ if (stockCache[b]) renderStock(stockCache[b]); });
+    BRAND_IDS.forEach(function(b){ if (_src[b]) renderStock(_src[b]); });
   }
   requestAnimationFrame(function(){ if(window._syncReturnWidth) window._syncReturnWidth(); });
   if(typeof _updateReturnHeader === 'function') _updateReturnHeader(brand);
@@ -4376,13 +4380,32 @@ function getWeekRange() {
 }
 // 재고 조회 기간: 어제까지 최근 7일(오늘은 아직 출고 중이라 뺀다). 직접 고른 날짜는 그대로 두고, 자동으로 넣은 날짜만 날이 바뀌면 갱신한다
 var _stockAutoDates = {};
+function _stockDef() {
+  return [7,1].map(function(n){ var d = new Date(); d.setDate(d.getDate() - n);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); });
+}
 function setWeekDateInputs() {
-  [['stock-start-date',7],['stock-end-date',1]].forEach(function(x){
-    var el = document.getElementById(x[0]), d = new Date(); if (!el) return;
-    d.setDate(d.getDate() - x[1]);
-    var v = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    if (!el.value || (el.value === _stockAutoDates[x[0]] && el.value !== v)) { el.value = v; _stockAutoDates[x[0]] = v; }
+  var def = _stockDef();
+  ['stock-start-date','stock-end-date'].forEach(function(id, i){
+    var el = document.getElementById(id); if (!el) return;
+    if (!el.value || (el.value === _stockAutoDates[id] && el.value !== def[i])) { el.value = def[i]; _stockAutoDates[id] = def[i]; }
   });
+}
+// 직접 고른 기간의 조회 결과. 이 화면에서만 보여 주고 저장하거나 다른 PC·모바일과 나누지 않는다
+var _stockCustom = null; // {start, end, rows: {brand: rows}}
+function _stockCustomOn() {
+  var v = function(id){ return (document.getElementById(id)||{}).value; };
+  return !!_stockCustom && _stockCustom.start === v('stock-start-date') && _stockCustom.end === v('stock-end-date');
+}
+function _stockDays() {
+  if (!_stockCustomOn()) return 7;
+  var n = new Date(), end = Math.min(Date.parse(_stockCustom.end), Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+  return Math.max(1, Math.round((end - Date.parse(_stockCustom.start)) / 864e5) + 1);
+}
+function resetStockRange() {
+  _stockCustom = null; var def = _stockDef();
+  ['stock-start-date','stock-end-date'].forEach(function(id, i){ document.getElementById(id).value = _stockAutoDates[id] = def[i]; });
+  if (viewMode === 'stock') updateStockTable(typeof activeBrand !== 'undefined' ? activeBrand : null);
 }
 
 function setStockStatus(msg, color) {
@@ -4391,64 +4414,41 @@ function setStockStatus(msg, color) {
 }
 function syncStock() {
   setWeekDateInputs();
-  var brand = (typeof activeBrand !== 'undefined') ? activeBrand : null;
+  var one = (typeof activeBrand !== 'undefined') ? activeBrand : null;
   var btn = document.querySelector('.stock-sync-btn');
-  var startDate = (document.getElementById('stock-start-date')||{}).value || null;
-  var endDate   = (document.getElementById('stock-end-date')||{}).value || null;
+  var startDate = document.getElementById('stock-start-date').value, endDate = document.getElementById('stock-end-date').value;
+  if (startDate > endDate) { setStockStatus('시작일이 종료일보다 늦습니다', '#e55'); return; }
+  var def = _stockDef(), custom = (startDate === def[0] && endDate === def[1]) ? null : {start:startDate, end:endDate, rows:{}};
+  _stockCustom = custom;
+  var brands = one ? [one] : BRAND_IDS.filter(function(b){ return STOCK_PRODUCTS[b]&&STOCK_PRODUCTS[b].length&&BRAND_EZYADMIN[b]; });
+  var done = 0, okN = 0, noServer = false, failed = [];
   if (btn) { btn.disabled = true; btn.textContent = '조회 중...'; }
-
-  if (brand) {
-    // 단일 브랜드 조회
-    setStockStatus('조회 중...', 'var(--muted)');
-    fetch('http://localhost:3355/sync', {
+  function progress(){ setStockStatus('조회 중...'+(one ? '' : ' ('+done+'/'+brands.length+')'), 'var(--muted)'); }
+  function draw(){ if (viewMode === 'stock') updateStockTable(typeof activeBrand !== 'undefined' ? activeBrand : null); }
+  if (custom) draw();
+  progress();
+  // 한꺼번에 보내면 서버가 계정이 다른 브랜드끼리 동시에 조회한다
+  Promise.all(brands.map(function(b){
+    return fetch('http://localhost:3355/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ brand: brand, cred: BRAND_EZYADMIN[brand],
-        products: STOCK_PRODUCTS[brand]||[], startDate: startDate, endDate: endDate })
+      body: JSON.stringify({ brand: b, cred: BRAND_EZYADMIN[b],
+        products: STOCK_PRODUCTS[b]||[], startDate: startDate, endDate: endDate })
     })
     .then(function(r){ return r.json(); })
     .then(function(data){
-      if (data.ok) {
-        stockCache[brand] = data.rows;
-        try { localStorage.setItem('cx-stock-cache', JSON.stringify(stockCache)); } catch(e) {}
-        _ghWrite('data/stock.json', _stockStamp(), _stockGHSha, '재고 업데이트', function(sha){ if(sha) _stockGHSha=sha; });
-        renderStock(data.rows);
-        var now = new Date();
-        setStockStatus(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' 업데이트', '#4caf50');
-      } else { setStockStatus('조회 실패: '+(data.error||'오류'), '#e55'); }
-    })
-    .catch(function(){ setStockStatus('서버 미연결 — sync-server에서 node server.js 실행 필요', '#e55'); })
-    .finally(function(){ if (btn){ btn.disabled=false; btn.textContent='조회'; } });
-
-  } else {
-    // 전체 브랜드 순차 조회
-    var brands = BRAND_IDS.filter(function(b){ return STOCK_PRODUCTS[b]&&STOCK_PRODUCTS[b].length&&BRAND_EZYADMIN[b]; });
-    var idx = 0; var anyOk = false; var serverErr = false;
-    function nextBrand() {
-      if (idx >= brands.length) {
-        if (btn){ btn.disabled=false; btn.textContent='조회'; }
-        if (serverErr) setStockStatus('서버 미연결 — sync-server에서 node server.js 실행 필요', '#e55');
-        else if (anyOk) {
-          var now = new Date();
-          setStockStatus(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' 전체 업데이트', '#4caf50');
-        }
-        return;
-      }
-      var b = brands[idx++];
-      setStockStatus('조회 중... ('+idx+'/'+brands.length+') '+b, 'var(--muted)');
-      fetch('http://localhost:3355/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ brand: b, cred: BRAND_EZYADMIN[b],
-          products: STOCK_PRODUCTS[b], startDate: startDate, endDate: endDate })
-      })
-      .then(function(r){ return r.json(); })
-      .then(function(data){ if (data.ok){ stockCache[b] = data.rows; try { localStorage.setItem('cx-stock-cache', JSON.stringify(stockCache)); } catch(e) {} _ghWrite('data/stock.json', _stockStamp(), _stockGHSha, '재고 업데이트', function(sha){ if(sha) _stockGHSha=sha; }); renderStock(data.rows); anyOk=true; } })
-      .catch(function(){ serverErr=true; })
-      .finally(nextBrand);
-    }
-    nextBrand();
-  }
+      if (!data.ok) { failed.push((BRAND_LABELS[b]||b)+(one ? ' '+(data.error||'오류') : '')); return; }
+      okN++; (custom ? custom.rows : stockCache)[b] = data.rows; draw();
+    }, function(){ noServer = true; })
+    .then(function(){ done++; progress(); });
+  })).then(function(){
+    if (btn) { btn.disabled = false; btn.textContent = '조회'; }
+    if (okN && !custom) _ghWrite('data/stock.json', _stockStamp(), _stockGHSha, '재고 업데이트', function(sha){ if(sha) _stockGHSha=sha; });
+    var now = new Date(), t = String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    if (noServer) setStockStatus('서버 미연결 — sync-server에서 node server.js 실행 필요', '#e55');
+    else if (failed.length) setStockStatus('조회 실패: '+failed.join(', '), '#e55');
+    else if (okN) setStockStatus(t+(one ? ' 업데이트' : ' 전체 업데이트'), '#4caf50');
+  });
 }
 // 발주 필요 툴팁 (body fixed — overflow:hidden 클립 방지)
 (function(){
