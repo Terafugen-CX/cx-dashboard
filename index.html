@@ -2146,7 +2146,7 @@ updateBrandLinks(null);
 window.addEventListener('DOMContentLoaded', () => {
   updateStockTable(null); // 홈뷰 전체 상품 표시
   // GitHub에서 재고 캐시 불러오기 (SHA 추적 + 빈 캐시 시 데이터 복원)
-  // 이 PC 값보다 새로 올라온 값(다른 PC 조회, 10시·17시 자동 조회)이면 바꿔 보여 준다. 화면을 켜 두어도 5분마다 확인
+  // 이 PC 값보다 새로 올라온 값(다른 PC 조회, 10시·14시·17시 자동 조회)이면 바꿔 보여 준다. 화면을 켜 두어도 5분마다 확인
   var _stockFirst = true;
   function _stockPull(){
     _ghRead('data/stock.json', function(data, sha){
@@ -2167,6 +2167,18 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   _stockPull();
   setInterval(_stockPull, 5*60*1000);
+  // 유통 기한도 자동 조회·다른 PC 조회 결과가 더 새것이면 바꿔 보여 준다
+  function _expiryPull(){
+    _ghRead('data/expiry.json', function(data){
+      var _btn = document.querySelector('.stock-sync-btn');
+      if (!data || !data._at || (expiryCache._at && data._at <= expiryCache._at) || (_btn && _btn.disabled)) return;
+      expiryCache = data;
+      try{ localStorage.setItem('cx-expiry-cache', JSON.stringify(expiryCache)); }catch(e){}
+      if (viewMode === 'expiry') updateExpiryTable(typeof activeBrand !== 'undefined' ? activeBrand : null);
+    });
+  }
+  _expiryPull();
+  setInterval(_expiryPull, 5*60*1000);
   const defaultNav = document.querySelector('.brand-nav[data-brand="terafugen"]');
   if(defaultNav) defaultNav.click();
 
@@ -4185,7 +4197,8 @@ function toggleStockView() {
 }
 
 function updateExpiryTable(brand) {
-  setStockStatus('', '');
+  var _at = expiryCache._at ? new Date(expiryCache._at) : null;
+  setStockStatus(_at ? (_at.getMonth()+1)+'/'+_at.getDate()+' '+String(_at.getHours()).padStart(2,'0')+':'+String(_at.getMinutes()).padStart(2,'0')+' 업데이트' : '', 'var(--muted)');
   var tbody = document.getElementById('stock-tbody');
   if (!tbody) return;
   tbody.innerHTML = '';
@@ -4260,6 +4273,7 @@ function syncExpiry() {
       else if (anyOk) {
         var now = new Date();
         setStockStatus(String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' 유통 기한 업데이트', '#4caf50');
+        expiryCache._at = now.toISOString();
         try { localStorage.setItem('cx-expiry-cache', JSON.stringify(expiryCache)); } catch(e) {}
       }
       return;
